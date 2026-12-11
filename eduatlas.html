@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduAtlas — Агрегатор университетов и грантов</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Шрифты Manrope и Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Иконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Manrope', 'sans-serif'],
+                    },
+                    colors: {
+                        royal: {
+                            50: '#EFF6FF',
+                            100: '#DBEAFE',
+                            600: '#2563EB',
+                            700: '#1D4ED8',
+                            800: '#1E40AF',
+                            900: '#1E3A8A',
+                        },
+                        emerald: {
+                            50: '#ECFDF5',
+                            100: '#D1FAE5',
+                            500: '#10B981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        amber: {
+                            50: '#FFFBEB',
+                            100: '#FEF3C7',
+                            600: '#D97706',
+                            700: '#B45309',
+                        }
+                    },
+                    boxShadow: {
+                        soft: '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+                        card: '0 10px 30px -5px rgba(15, 23, 42, 0.07)',
+                        floating: '0 20px 40px -10px rgba(30, 58, 138, 0.24)',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+            overflow-x: hidden;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.97) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal {
+            animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Словарь терминов без канцелярита */
+        .glossary-term {
+            position: relative;
+            border-bottom: 1.5px dashed #2563EB;
+            color: #1E3A8A;
+            font-weight: 600;
+            cursor: help;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+        .glossary-tooltip {
+            display: none;
+            position: fixed;
+            z-index: 90;
+            max-width: 320px;
+            background: #0F172A;
+            color: #F8FAFC;
+            padding: 10px 13px;
+            border-radius: 12px;
+            font-size: 12px;
+            line-height: 1.45;
+            font-weight: 400;
+            box-shadow: 0 14px 30px -6px rgba(15, 23, 42, 0.35);
+            pointer-events: none;
+        }
+        .glossary-tooltip.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Глобальный всплывающий словарь терминов -->
+    <div id="glossary-tooltip" class="glossary-tooltip" role="tooltip"></div>
+
+    <!-- Контейнер уведомлений -->
+    <div id="toast-container" class="fixed top-20 right-4 z-[80] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+    <!-- 1. ВЕРХНЯЯ НАВИГАЦИЯ (HEADER) + ПЕРЕКЛЮЧАТЕЛЬ ВАЛЮТ -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
+                <!-- Логотип -->
+                <a href="#" onclick="resetAllFilters(); return false;" class="flex items-center gap-2.5 group shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-royal-900 to-royal-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+                        <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">Edu<span class="text-royal-600">Atlas</span></span>
+                        <span class="hidden lg:block text-[11px] font-medium text-slate-400 -mt-1">Честный гид по вузам и грантам</span>
+                    </div>
+                </a>
+
+                <!-- Навигация -->
+                <nav class="hidden md:flex items-center gap-1 lg:gap-2">
+                    <a href="#catalog" onclick="setTabFilter('all')" class="px-3.5 py-2 rounded-xl text-sm font-medium text-slate-700 hover:text-royal-600 hover:bg-royal-50/70 transition-colors">
+                        Каталог
+                    </a>
+                    <a href="#country-guide" class="px-3.5 py-2 rounded-xl text-sm font-medium text-slate-700 hover:text-royal-600 hover:bg-royal-50/70 transition-colors">
+                        Гид по странам
+                    </a>
+                    <a href="#comparison-section" class="px-3.5 py-2 rounded-xl text-sm font-medium text-slate-700 hover:text-royal-600 hover:bg-royal-50/70 transition-colors flex items-center gap-1.5">
+                        <span>Сравнение</span>
+                        <span id="nav-compare-badge" class="tabular-nums px-1.5 py-0.5 text-[11px] font-bold bg-royal-50 text-royal-800 rounded-md">0</span>
+                    </a>
+                </nav>
+
+                <!-- Правая панель: переключатель валют + избранное -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Переключатель валют (USD $ / KGS сом / RUB ₽) -->
+                    <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="Выбор валюты">
+                        <button type="button" data-currency="USD" onclick="setCurrency('USD')" class="currency-btn px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-white text-royal-900 shadow-sm">
+                            USD $
+                        </button>
+                        <button type="button" data-currency="KGS" onclick="setCurrency('KGS')" class="currency-btn px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+                            KGS сом
+                        </button>
+                        <button type="button" data-currency="RUB" onclick="setCurrency('RUB')" class="currency-btn px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+                            RUB ₽
+                        </button>
+                    </div>
+
+                    <!-- Избранное -->
+                    <button type="button" onclick="openFavoritesModal()" class="relative p-2.5 sm:px-3.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 transition-all">
+                        <i data-lucide="heart" class="w-4 h-4 text-rose-500"></i>
+                        <span class="hidden sm:inline text-sm font-medium">Избранное</span>
+                        <span id="favorites-badge" class="tabular-nums px-1.5 py-0.5 text-xs font-bold bg-slate-100 text-slate-700 rounded-md">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. HERO-СЕКЦИЯ: ПОИСК, ФИЛЬТРЫ И КВИЗ ЗА 60 СЕК -->
+    <section class="relative bg-white border-b border-slate-200/70 pt-8 pb-10 sm:pt-12 sm:pb-14 overflow-hidden">
+        <div class="absolute inset-0 pointer-events-none overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-royal-50/80 blur-3xl"></div>
+            <div class="absolute top-32 -left-24 w-80 h-80 rounded-full bg-emerald-50/70 blur-3xl"></div>
+        </div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl mx-auto text-center mb-7 sm:mb-9">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs sm:text-sm font-semibold mb-4">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Актуально: декабрь 2026 • Для студентов Кыргызстана и СНГ</span>
+                </div>
+
+                <h1 class="font-display font-extrabold text-3xl sm:text-5xl text-slate-900 tracking-tight leading-[1.15] mb-3.5">
+                    Найдите свой университет и грант <span class="text-royal-600">за 2 минуты</span>
+                </h1>
+                <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto">
+                    Честная смета (обучение, жизнь и стартовый капитал на переезд), реальные дедлайны и подбор на «Высокий шанс», «Оптимальный выбор» и «Амбициозная цель».
+                </p>
+
+                <!-- Главная кнопка квиза за 60 секунд -->
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" onclick="openQuizModal()" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-royal-900 via-royal-700 to-royal-600 hover:from-royal-800 hover:to-royal-700 text-white font-display font-bold text-sm sm:text-base shadow-floating transition-all flex items-center gap-2.5 active:scale-[0.99]">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-emerald-300"></i>
+                        <span>Подобрать вуз за 60 сек</span>
+                        <span class="px-2 py-0.5 rounded-md bg-white/15 text-xs font-semibold">4 шага</span>
+                    </button>
+                    <a href="#catalog" class="px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 font-semibold text-sm sm:text-base transition-colors">
+                        Смотреть каталог
+                    </a>
+                </div>
+            </div>
+
+            <!-- Панель поиска и фильтров -->
+            <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-card border border-slate-200/90 p-3.5 sm:p-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                    <!-- Поиск -->
+                    <div class="lg:col-span-4">
+                        <label for="search-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 ml-2">Вуз, город или страна</label>
+                        <div class="relative flex items-center">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5"></i>
+                            <input type="text" id="search-input" oninput="applyFilters()" placeholder="UTokyo, Kyoto, АУЦА, ETH, ИТМО, SNU..."
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 hover:bg-slate-100/70 focus:bg-white rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 border border-transparent focus:border-royal-600 focus:outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <!-- Страна -->
+                    <div class="lg:col-span-3">
+                        <label for="country-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 ml-2">Страна</label>
+                        <div class="relative">
+                            <select id="country-select" onchange="applyFilters()"
+                                class="w-full pl-3.5 pr-9 py-2.5 bg-slate-50 hover:bg-slate-100/70 focus:bg-white rounded-xl text-sm font-medium text-slate-900 border border-transparent focus:border-royal-600 focus:outline-none appearance-none cursor-pointer transition-all">
+                                <option value="all">🌍 Все страны</option>
+                                <option value="Япония">🇯🇵 Япония</option>
+                                <option value="Германия">🇩🇪 Германия</option>
+                                <option value="Южная Корея">🇰🇷 Южная Корея</option>
+                                <option value="США">🇺🇸 США</option>
+                                <option value="Великобритания">🇬🇧 Великобритания</option>
+                                <option value="Канада">🇨🇦 Канада</option>
+                                <option value="Швейцария">🇨🇭 Швейцария</option>
+                                <option value="Сингапур">🇸🇬 Сингапур</option>
+                                <option value="Нидерланды">🇳🇱 Нидерланды</option>
+                                <option value="Турция">🇹🇷 Турция</option>
+                                <option value="Кыргызстан">🇰🇬 Кыргызстан</option>
+                                <option value="Казахстан">🇰🇿 Казахстан</option>
+                                <option value="Россия">🇷🇺 Россия</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 absolute right-3 top-3 pointer-events-none"></i>
+                        </div>
+                    </div>
+
+                    <!-- Ступень -->
+                    <div class="lg:col-span-3">
+                        <label for="degree-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 ml-2">Уровень программы</label>
+                        <div class="relative">
+                            <select id="degree-select" onchange="applyFilters()"
+                                class="w-full pl-3.5 pr-9 py-2.5 bg-slate-50 hover:bg-slate-100/70 focus:bg-white rounded-xl text-sm font-medium text-slate-900 border border-transparent focus:border-royal-600 focus:outline-none appearance-none cursor-pointer transition-all">
+                                <option value="all">🎓 Бакалавриат и Магистратура</option>
+                                <option value="Бакалавриат">📘 Бакалавриат</option>
+                                <option value="Магистратура">📗 Магистратура</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 absolute right-3 top-3 pointer-events-none"></i>
+                        </div>
+                    </div>
+
+                    <!-- Направление -->
+                    <div class="lg:col-span-2">
+                        <label for="major-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 ml-2">Направление</label>
+                        <div class="relative">
+                            <select id="major-select" onchange="applyFilters()"
+                                class="w-full pl-3 pr-8 py-2.5 bg-slate-50 hover:bg-slate-100/70 focus:bg-white rounded-xl text-sm font-medium text-slate-900 border border-transparent focus:border-royal-600 focus:outline-none appearance-none cursor-pointer transition-all">
+                                <option value="all">Все сферы</option>
+                                <option value="IT и Computer Science">IT и CS</option>
+                                <option value="Инженерия">Инженерия</option>
+                                <option value="Бизнес и Экономика">Бизнес</option>
+                                <option value="Медицина">Медицина</option>
+                                <option value="Международные отношения">Межд. отн.</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 absolute right-2.5 top-3 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Нижняя строка фильтров: только гранты + дедлайн до даты -->
+                <div class="mt-3.5 pt-3.5 border-t border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 px-1">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="grant-toggle" onchange="applyFilters()" class="w-4 h-4 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500">
+                            <span class="text-sm font-semibold text-slate-700">Только с грантами или бесплатным обучением</span>
+                        </label>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
+                        <div class="flex items-center gap-2 text-xs text-slate-500">
+                            <label for="deadline-filter" class="font-semibold text-slate-600 whitespace-nowrap">Подать до:</label>
+                            <select id="deadline-filter" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-royal-600">
+                                <option value="all">Любой срок</option>
+                                <option value="urgent">Дедлайн горит (≤ 60 дней)</option>
+                                <option value="spring2027">Весна 2027</option>
+                                <option value="summer_autumn2027">Лето–Осень 2027</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="resetAllFilters()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+                            Сбросить всё
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. БЫСТРЫЕ СЦЕНАРИИ В ОДИН КЛИК + КАТАЛОГ УНИВЕРСИТЕТОВ -->
+    <main id="catalog" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
+
+        <!-- Панель быстрых сценариев в один клик -->
+        <section aria-label="Быстрые сценарии выбора">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Быстрые сценарии в один клик:</span>
+                    <span class="text-xs text-slate-400 hidden sm:inline">(можно сочетать друг с другом)</span>
+                </div>
+                <span id="active-quiz-summary" class="hidden text-xs font-bold text-royal-700 bg-royal-50 px-3 py-1 rounded-full"></span>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+                <button type="button" data-scenario="fullGrant" onclick="toggleScenario('fullGrant')" class="scenario-chip px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-400 text-slate-700 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 shadow-soft">
+                    <i data-lucide="award" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Полный грант 100%</span>
+                </button>
+
+                <button type="button" data-scenario="noIelts" onclick="toggleScenario('noIelts')" class="scenario-chip px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-royal-400 text-slate-700 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 shadow-soft">
+                    <i data-lucide="languages" class="w-4 h-4 text-royal-600"></i>
+                    <span>Без IELTS / TOEFL</span>
+                </button>
+
+                <button type="button" data-scenario="urgentDeadline" onclick="toggleScenario('urgentDeadline')" class="scenario-chip px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-amber-400 text-slate-700 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 shadow-soft">
+                    <i data-lucide="flame" class="w-4 h-4 text-amber-600"></i>
+                    <span>Дедлайн горит</span>
+                </button>
+
+                <button type="button" data-scenario="canWork" onclick="toggleScenario('canWork')" class="scenario-chip px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-royal-400 text-slate-700 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 shadow-soft">
+                    <i data-lucide="briefcase" class="w-4 h-4 text-royal-700"></i>
+                    <span>Работа во время учёбы</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Заголовок каталога и сортировка -->
+        <section>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <div class="flex items-center gap-3">
+                        <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">Каталог университетов</h2>
+                        <span id="results-count" class="tabular-nums px-2.5 py-1 rounded-lg bg-royal-50 text-royal-800 text-xs font-bold">0 вузов</span>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Наведите курсор на термины:
+                        <span class="glossary-term" data-term="GPA">GPA</span>,
+                        <span class="glossary-term" data-term="Гранты">гранты</span>,
+                        <span class="glossary-term" data-term="Стипендии">стипендии</span>,
+                        <span class="glossary-term" data-term="Дедлайны">дедлайны</span>,
+                        <span class="glossary-term" data-term="MEXT">MEXT</span> или
+                        <span class="glossary-term" data-term="GKS">GKS</span> — объясним без канцелярита.
+                    </p>
+                </div>
+
+                <div class="relative self-start sm:self-auto">
+                    <select id="sort-select" onchange="applyFilters()" class="pl-3.5 pr-9 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:border-royal-600 appearance-none cursor-pointer">
+                        <option value="qs">Сортировка: По рейтингу QS</option>
+                        <option value="total_asc">Сначала дешевле (Честная смета/год)</option>
+                        <option value="startup_asc">Меньше стартовый капитал</option>
+                        <option value="acceptance_desc">Выше шанс зачисления</option>
+                    </select>
+                    <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-3.5 pointer-events-none"></i>
+                </div>
+            </div>
+
+            <!-- Сетка карточек -->
+            <div id="universities-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <!-- Пустой результат -->
+            <div id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-lg mx-auto my-8">
+                <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="search-x" class="w-7 h-7"></i>
+                </div>
+                <h3 class="font-display font-bold text-lg text-slate-900 mb-2">Подходящих программ не найдено</h3>
+                <p class="text-sm text-slate-500 mb-6">Попробуйте снять один из быстрых сценариев или расширить фильтры по стране и направлению.</p>
+                <button type="button" onclick="resetAllFilters()" class="px-5 py-2.5 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-sm font-semibold transition-colors">
+                    Показать все университеты
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. РАЗДЕЛ СРАВНЕНИЯ УНИВЕРСИТЕТОВ (ДО 4 ВУЗОВ) -->
+        <section id="comparison-section" class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-royal-600 mb-1">
+                        <i data-lucide="scale" class="w-4 h-4"></i>
+                        <span>Объективное сопоставление</span>
+                    </div>
+                    <h2 class="font-display font-bold text-2xl text-slate-900">Сравнение университетов (до 4 вузов)</h2>
+                    <p class="text-sm text-slate-500 mt-0.5">Добавляйте вузы кнопкой «Сравнить» на карточках — смета и стартовый капитал пересчитываются в выбранной валюте.</p>
+                </div>
+                <button type="button" id="clear-compare-btn" onclick="clearCompare()" class="hidden px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors self-start sm:self-auto">
+                    Очистить список (<span id="compare-count-inline">0</span>/4)
+                </button>
+            </div>
+
+            <div id="comparison-content" class="overflow-x-auto"></div>
+        </section>
+
+        <!-- 5. ГИД ПО СТРАНАМ -->
+        <section id="country-guide" class="space-y-6">
+            <div>
+                <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">
+                    <i data-lucide="compass" class="w-4 h-4"></i>
+                    <span>Практический справочник</span>
+                </div>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">Гид по странам обучения</h2>
+                <p class="text-sm text-slate-500 mt-1">Ключевые гранты, правила подработки, бюджет на жизнь и возможности после выпуска для студентов из Кыргызстана и СНГ.</p>
+            </div>
+
+            <div id="country-guide-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+    </main>
+
+    <!-- Плавающая нижняя панель сравнения -->
+    <div id="compare-floating-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-4xl bg-royal-900 text-white rounded-2xl shadow-floating border border-royal-700/80 p-3 sm:px-5 sm:py-3.5 transition-all duration-300 translate-y-32 opacity-0 pointer-events-none">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 w-full sm:w-auto overflow-x-auto">
+                <span class="text-xs sm:text-sm font-bold text-royal-100 shrink-0">В сравнении (<span id="floating-compare-count" class="tabular-nums">0</span>/4):</span>
+                <div id="floating-compare-chips" class="flex items-center gap-2"></div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                <button type="button" onclick="clearCompare()" class="px-3 py-2 rounded-xl text-xs font-semibold text-royal-200 hover:text-white hover:bg-royal-800 transition-colors">
+                    Сброс
+                </button>
+                <a href="#comparison-section" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold transition-colors flex items-center gap-1.5">
+                    <span>К таблице</span>
+                    <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО 1: ПОДРОБНЕЕ О ВУЗЕ -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+        <div class="min-h-full flex items-center justify-center">
+            <div id="detail-modal-content" class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal"></div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО 2: КВИЗ «ПОДОБРАТЬ ВУЗ ЗА 60 СЕК» (4 ШАГА) -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+        <div class="min-h-full flex items-center justify-center">
+            <div id="quiz-modal-content" class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal"></div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО 3: СВОДКА «ДЛЯ РОДИТЕЛЕЙ» И ИЗБРАННОЕ -->
+    <div id="secondary-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+        <div class="min-h-full flex items-center justify-center">
+            <div id="secondary-modal-content" class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal"></div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-royal-900 text-white flex items-center justify-center">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                </div>
+                <span class="font-display font-bold text-slate-800">EduAtlas</span>
+                <span>— Прозрачный навигатор по университетам и грантам</span>
+            </div>
+            <div class="flex items-center gap-4 text-xs">
+                <span class="text-emerald-600 font-semibold flex items-center gap-1">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Актуально: декабрь 2026
+                </span>
+                <span>Курсы: 1 USD ≈ 87 KGS • 1 USD ≈ 96 RUB</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Словарь терминов простым языком без канцелярита
+        const GLOSSARY = {
+            GPA: 'Средний балл вашего аттестата или диплома (в EduAtlas приведён к шкале из 5.0). Чем выше GPA, тем увереннее профиль для приёмной комиссии и грантов.',
+            IELTS: 'Международный экзамен по английскому языку (шкала от 0 до 9.0). Многие вузы принимают также TOEFL iBT, сертификаты или внутренний экзамен.',
+            Гранты: 'Финансовая поддержка государства, фонда или вуза, которая снижает или полностью покрывает плату за обучение (а иногда и расходы на жизнь).',
+            Стипендии: 'Регулярные выплаты или скидки на учёбу за академические успехи, исследования или финансовую потребность семьи.',
+            Дедлайны: 'Крайний срок подачи заявки и документов. В международных вузах часто есть ранний и основной этапы — лучше подавать заранее.',
+            MEXT: 'Государственная стипендия Правительства Японии: покрывает 100% обучения, авиабилет и ежемесячную стипендию на жизнь.',
+            GKS: 'Global Korea Scholarship — правительственный грант Южной Кореи с оплатой учёбы, перелёта и ежемесячной стипендией.'
+        };
+
+        // Курсы валют относительно USD
+        const CURRENCIES = {
+            USD: { code: 'USD', rate: 1, prefix: '$', suffix: '', step: 1 },
+            KGS: { code: 'KGS', rate: 87, prefix: '', suffix: ' сом', step: 100 },
+            RUB: { code: 'RUB', rate: 96, prefix: '', suffix: ' ₽', step: 100 }
+        };
+
+        // Базовый портфель (10 вузов) + 12 дополнительных университетов = 22 вуза
+        const UNIVERSITIES = [
+            // --- БАЗОВЫЙ ПОРТФЕЛЬ (10 ВУЗОВ) ---
+            {
+                id: 'auca',
+                name: 'Американский университет в Центральной Азии (АУЦА)',
+                shortName: 'АУЦА',
+                defaultTier: 'high',
+                country: 'Кыргызстан',
+                flag: '🇰🇬',
+                city: 'Бишкек',
+                qsRank: 851,
+                qsLabel: 'QS Asia #260',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://auca.kg/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: true,
+                majors: ['IT и Computer Science', 'Бизнес и Экономика', 'Международные отношения'],
+                tuitionUSD: 6800,
+                livingUSD: 3200,
+                dormUSD: 1200,
+                foodTransportUSD: 1600,
+                insuranceFeesUSD: 400,
+                startupUSD: 900,
+                fullGrant: true,
+                grantBadge: 'Гранты и скидки до 100%',
+                grantDetails: 'Гранты и финансовая помощь до 100% по результатам испытаний, академическим успехам и потребности семьи.',
+                deadlineDisplay: '15 мая 2027',
+                deadlineBucket: 'spring2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'Свободный доступ к стажировкам, фрилансу и работе на кампусе',
+                postGradWork: 'Прямой выход на рынок труда Бишкека, региона и удалённых международных команд',
+                citySafety: 'Знакомая среда и язык окружения, отсутствие визовых барьеров для местных абитуриентов',
+                minIelts: 6.0,
+                minGpa: 4.1,
+                acceptanceRate: 44,
+                image: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-blue-900 via-royal-800 to-indigo-700',
+                description: 'Университет с американской моделью образования в Бишкеке: обучение на английском языке, гибкий выбор курсов и возможность получения двойного диплома.',
+                timeline: [
+                    { date: 'До 15 мар', title: 'Ранняя заявка на грант', desc: 'Приоритетное рассмотрение на финансовую помощь' },
+                    { date: '15 мая', title: 'Основной приём', desc: 'Подача документов и прохождение вступительных тестов' },
+                    { date: 'Июнь', title: 'Распределение грантов', desc: 'Объявление размера стипендии и зачисления' },
+                    { date: 'Сентябрь', title: 'Старт учёбы', desc: 'Начало осеннего семестра в кампусе' }
+                ],
+                reviews: [
+                    {
+                        author: 'Мээрим Т., 3 курс (Economics)',
+                        pros: 'Удобно совмещать учёбу со стажировками, сильное сообщество, реальные гранты.',
+                        cons: 'Без гранта полная стоимость обучения заметна для семейного бюджета.',
+                        monthlySpendUSD: 270
+                    }
+                ]
+            },
+            {
+                id: 'rwth',
+                name: 'Рейнско-Вестфальский технический университет Ахена (RWTH Aachen)',
+                shortName: 'RWTH Aachen',
+                defaultTier: 'high',
+                country: 'Германия',
+                flag: '🇩🇪',
+                city: 'Ахен',
+                qsRank: 99,
+                qsLabel: 'QS #99',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.rwth-aachen.de/go/id/a/?lidx=1',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Немецкий / Английский',
+                noLanguageCertOption: false,
+                majors: ['Инженерия', 'IT и Computer Science'],
+                tuitionUSD: 0,
+                livingUSD: 10600,
+                dormUSD: 4200,
+                foodTransportUSD: 4200,
+                insuranceFeesUSD: 2200,
+                startupUSD: 3200,
+                fullGrant: true,
+                grantBadge: 'Обучение $0 / Стипендии DAAD',
+                grantDetails: 'Обучение без высокой платы за семестр (оплачивается семестровый взнос и проживание); доступны стипендии DAAD.',
+                deadlineDisplay: '01 мар 2027',
+                deadlineBucket: 'spring2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'До 140 полных дней в году или в рамках студенческой занятости',
+                postGradWork: '18 месяцев после выпуска на поиск инженерной или IT-работы в Германии',
+                citySafety: 'Уютный европейский университетский город рядом с границами Бельгии и Нидерландов',
+                minIelts: 6.5,
+                minGpa: 4.4,
+                acceptanceRate: 36,
+                image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-slate-900 via-blue-900 to-cyan-800',
+                description: 'Один из крупнейших технических университетов Европы с мощной инженерной базой, практикой на производстве и доступной стоимостью обучения.',
+                timeline: [
+                    { date: 'Дек – Янв', title: 'Подготовка документов', desc: 'Переводы, сертификаты языка и проверка требований' },
+                    { date: '01 мар', title: 'Подача заявки', desc: 'Загрузка документов на портал вуза' },
+                    { date: 'Июнь – Июл', title: 'Виза и жильё', desc: 'Оформление визы и поиск комнаты в Ахене' },
+                    { date: 'Октябрь', title: 'Начало семестра', desc: 'Старт занятий и вводные курсы' }
+                ],
+                reviews: [
+                    {
+                        author: 'Арсен К., магистратура (Mechanical Eng.)',
+                        pros: 'Сильная инженерная репутация, адекватные расходы на жильё по меркам Германии.',
+                        cons: 'Высокие академические требования на первых курсах.',
+                        monthlySpendUSD: 880
+                    }
+                ]
+            },
+            {
+                id: 'tum',
+                name: 'Мюнхенский технический университет (TUM)',
+                shortName: 'TUM Munich',
+                defaultTier: 'optimal',
+                country: 'Германия',
+                flag: '🇩🇪',
+                city: 'Мюнхен',
+                qsRank: 28,
+                qsLabel: 'QS #28',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.tum.de/en/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский / Немецкий',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Инженерия', 'Бизнес и Экономика'],
+                tuitionUSD: 0,
+                livingUSD: 11800,
+                dormUSD: 4800,
+                foodTransportUSD: 4500,
+                insuranceFeesUSD: 2500,
+                startupUSD: 3600,
+                fullGrant: true,
+                grantBadge: 'Обучение $0 / Стипендии DAAD',
+                grantDetails: 'Базовое обучение без платы за обучение (оплачивается семестровый взнос и проживание); доступны стипендии DAAD.',
+                deadlineDisplay: '31 мая 2027',
+                deadlineBucket: 'spring2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'До 140 полных дней в году (или до 20 ч/нед по студенческому статусу)',
+                postGradWork: '18 месяцев после выпуска на поиск работы по специальности в Германии',
+                citySafety: 'Высокий уровень безопасности и медицины; жильё в Мюнхене стоит искать заранее',
+                minIelts: 6.5,
+                minGpa: 4.6,
+                acceptanceRate: 18,
+                image: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-sky-900 via-blue-800 to-cyan-700',
+                description: 'Один из сильнейших технических и IT-университетов Европы с тесной связью с технологическими компаниями и исследовательскими центрами Мюнхена.',
+                timeline: [
+                    { date: 'Фев – Апр', title: 'Проверка документов', desc: 'Подготовка справок, переводов и предварительной оценки' },
+                    { date: '31 мая', title: 'Подача заявки в TUM', desc: 'Загрузка мотивационного письма и документов по программе' },
+                    { date: 'Июль – Авг', title: 'Оформление визы', desc: 'Подтверждение финансирования и запись в консульство' },
+                    { date: 'Октябрь', title: 'Зимний семестр', desc: 'Начало занятий в Мюнхене' }
+                ],
+                reviews: [
+                    {
+                        author: 'Элина Б., магистратура (Informatics)',
+                        pros: 'Сильное инженерное сообщество, стажировки в крупных компаниях, нет платы за обучение.',
+                        cons: 'Найти недорогую комнату в Мюнхене непросто, нужно подаваться в общежитие заранее.',
+                        monthlySpendUSD: 980
+                    }
+                ]
+            },
+            {
+                id: 'kyoto',
+                name: 'Киотский университет (Kyoto University)',
+                shortName: 'Kyoto University',
+                defaultTier: 'optimal',
+                country: 'Япония',
+                flag: '🇯🇵',
+                city: 'Киото',
+                qsRank: 50,
+                qsLabel: 'QS #50',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.kyoto-u.ac.jp/en',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский (iUP) / Японский',
+                noLanguageCertOption: false,
+                majors: ['Инженерия', 'IT и Computer Science', 'Медицина', 'Бизнес и Экономика'],
+                tuitionUSD: 3600,
+                livingUSD: 7200,
+                dormUSD: 2600,
+                foodTransportUSD: 3800,
+                insuranceFeesUSD: 800,
+                startupUSD: 2400,
+                fullGrant: true,
+                grantBadge: 'Kyoto iUP / Грант MEXT',
+                grantDetails: 'Программа Kyoto iUP предлагает освобождение от платы за обучение и ежемесячную стипендию; также доступен грант MEXT.',
+                deadlineDisplay: '18 дек 2026',
+                deadlineBucket: 'urgent',
+                deadlineUrgent: true,
+                canWork: true,
+                workPermit: 'До 28 часов в неделю во время семестра (до 40 ч/нед в каникулы)',
+                postGradWork: 'Упрощённый переход на рабочую визу и поддержка карьерного центра вуза',
+                citySafety: 'Спокойный студенческий город с высокой безопасностью и более доступным бытом, чем в Токио',
+                minIelts: 6.5,
+                minGpa: 4.6,
+                acceptanceRate: 18,
+                image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-amber-950 via-red-900 to-slate-900',
+                description: 'Один из самых титулованных научных университетов Азии, известный академической свободой и фундаментальными исследованиями. Программа Kyoto iUP включает подготовку и обучение на английском.',
+                timeline: [
+                    { date: 'Ноя – Дек', title: 'Заявка на Kyoto iUP', desc: 'Онлайн-анкета, выписка оценок и мотивационное письмо' },
+                    { date: 'Фев – Мар', title: 'Онлайн-интервью', desc: 'Собеседование с приёмной комиссией и оценка базы знаний' },
+                    { date: 'Апрель', title: 'Решение по гранту', desc: 'Уведомление о зачислении и финансовой поддержке' },
+                    { date: 'Октябрь', title: 'Начало обучения', desc: 'Адаптация и заселение в общежитие в Киото' }
+                ],
+                reviews: [
+                    {
+                        author: 'Тимур С., бакалавриат (Engineering)',
+                        pros: 'Атмосфера настоящей науки, комфортный ритм жизни в Киото, расходы ниже, чем в Токио.',
+                        cons: 'Требует самостоятельности — преподаватели дают свободу и не контролируют каждый шаг.',
+                        monthlySpendUSD: 600
+                    }
+                ]
+            },
+            {
+                id: 'utokyo',
+                name: 'Токийский университет (The University of Tokyo)',
+                shortName: 'UTokyo',
+                defaultTier: 'ambitious',
+                country: 'Япония',
+                flag: '🇯🇵',
+                city: 'Токио',
+                qsRank: 32,
+                qsLabel: 'QS #32',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.u-tokyo.ac.jp/en/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский (PEAK) / Японский',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Инженерия', 'Бизнес и Экономика', 'Международные отношения'],
+                tuitionUSD: 3600,
+                livingUSD: 8900,
+                dormUSD: 3400,
+                foodTransportUSD: 4600,
+                insuranceFeesUSD: 900,
+                startupUSD: 2800,
+                fullGrant: true,
+                grantBadge: 'Грант MEXT (100% + стипендия)',
+                grantDetails: 'Правительственный грант MEXT покрывает 100% обучения, авиабилет и стипендию; также доступна стипендия UTokyo.',
+                deadlineDisplay: '20 дек 2026',
+                deadlineBucket: 'urgent',
+                deadlineUrgent: true,
+                canWork: true,
+                workPermit: 'До 28 часов в неделю по разрешению иммиграции (до 40 ч на каникулах)',
+                postGradWork: 'До 2 лет на поиск работы и оформление рабочей визы Engineer/Specialist',
+                citySafety: 'Один из самых безопасных мегаполисов мира, развитое метро, круглосуточная инфраструктура',
+                minIelts: 6.5,
+                minGpa: 4.7,
+                acceptanceRate: 15,
+                image: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-rose-950 via-slate-900 to-royal-900',
+                description: 'Флагманский университет Японии и один из ведущих исследовательских центров мира. Программы PEAK позволяют учиться на английском языке, а государственная стипендия MEXT помогает с расходами.',
+                timeline: [
+                    { date: 'Апр – Май', title: 'Заявка на грант MEXT', desc: 'Подача анкеты и академических документов на конкурсный отбор' },
+                    { date: 'Июнь', title: 'Тесты и собеседование', desc: 'Проверка знаний по профильным предметам и мотивации' },
+                    { date: 'Ноя – Дек', title: 'Подача в UTokyo', desc: 'Оформление заявки на программу PEAK или магистратуру' },
+                    { date: 'Сентябрь', title: 'Старт семестра', desc: 'Заселение в общежитие кампуса Комаба или Хонго в Токио' }
+                ],
+                reviews: [
+                    {
+                        author: 'Айбек М., 2 курс (PEAK)',
+                        pros: 'Сильнейшие лаборатории, безопасность в Токио в любое время суток, шанс получить грант MEXT.',
+                        cons: 'Высокий темп учёбы и строгие академические дедлайны; аренда в центре дорогая.',
+                        monthlySpendUSD: 740
+                    }
+                ]
+            },
+            {
+                id: 'mit',
+                name: 'Массачусетский технологический институт (MIT)',
+                shortName: 'MIT',
+                defaultTier: 'ambitious',
+                country: 'США',
+                flag: '🇺🇸',
+                city: 'Кембридж (Бостон)',
+                qsRank: 1,
+                qsLabel: 'QS #1 в мире',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://mitadmissions.org/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Инженерия', 'Бизнес и Экономика', 'Медицина'],
+                tuitionUSD: 61990,
+                livingUSD: 21500,
+                dormUSD: 12500,
+                foodTransportUSD: 6500,
+                insuranceFeesUSD: 2500,
+                startupUSD: 5200,
+                fullGrant: true,
+                grantBadge: 'Need-Based грант до 100%',
+                grantDetails: 'Финансовая помощь рассчитывается по потребности семьи: при низком и среднем доходе грант может покрывать до 100% расходов.',
+                deadlineDisplay: '05 янв 2027',
+                deadlineBucket: 'urgent',
+                deadlineUrgent: true,
+                canWork: true,
+                workPermit: 'Работа на кампусе до 20 ч/нед + программа практической стажировки OPT после выпуска',
+                postGradWork: 'До 3 лет работы по STEM OPT после завершения программы',
+                citySafety: 'Развитый университетский район Бостона; важно учитывать высокую стоимость жизни без гранта',
+                minIelts: 7.5,
+                minGpa: 4.9,
+                acceptanceRate: 4,
+                image: 'https://images.unsplash.com/photo-1564981797816-1043664bf78d?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-slate-900 via-red-950 to-royal-900',
+                description: 'Мировой лидер в области технологий, инженерии и предпринимательства с сильнейшей исследовательской базой и адресной финансовой помощью.',
+                timeline: [
+                    { date: '05 янв', title: 'Дедлайн Regular Action', desc: 'Подача основной анкеты, тестов и рекомендаций' },
+                    { date: 'Февраль', title: 'Документы на помощь', desc: 'Подача данных о финансовом положении семьи' },
+                    { date: 'Март', title: 'Объявление решений', desc: 'Публикация результатов поступления и гранта' },
+                    { date: 'Август', title: 'Начало обучения', desc: 'Переезд в Кембридж и ориентационная неделя' }
+                ],
+                reviews: [
+                    {
+                        author: 'Алиса В., бакалавриат',
+                        pros: 'Невероятный уровень проектов и команд, адресная финансовая помощь при подтверждении дохода.',
+                        cons: 'Сверхвысокий конкурс и очень плотный учебный график.',
+                        monthlySpendUSD: 1790
+                    }
+                ]
+            },
+            {
+                id: 'oxford',
+                name: 'Оксфордский университет (University of Oxford)',
+                shortName: 'Oxford',
+                defaultTier: 'ambitious',
+                country: 'Великобритания',
+                flag: '🇬🇧',
+                city: 'Оксфорд',
+                qsRank: 3,
+                qsLabel: 'QS #3 в мире',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.ox.ac.uk/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: false,
+                majors: ['Международные отношения', 'Бизнес и Экономика', 'IT и Computer Science', 'Медицина'],
+                tuitionUSD: 44000,
+                livingUSD: 16500,
+                dormUSD: 8200,
+                foodTransportUSD: 5800,
+                insuranceFeesUSD: 2500,
+                startupUSD: 4500,
+                fullGrant: true,
+                grantBadge: 'Стипендии Oxford / Reach',
+                grantDetails: 'Доступны целевые стипендии и гранты для сильных кандидатов на бакалавриат и магистратуру.',
+                deadlineDisplay: '15 янв 2027',
+                deadlineBucket: 'urgent',
+                deadlineUrgent: true,
+                canWork: true,
+                workPermit: 'До 20 часов в неделю во время семестра по студенческой визе',
+                postGradWork: '2 года по визе Graduate Route для поиска работы после выпуска',
+                citySafety: 'Компактный университетский город с колледжной системой поддержки студентов',
+                minIelts: 7.5,
+                minGpa: 4.9,
+                acceptanceRate: 11,
+                image: 'https://images.unsplash.com/photo-1580537659466-0a9bfa916a54?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-indigo-950 via-royal-900 to-slate-800',
+                description: 'Один из старейших и самых известных университетов мира с индивидуальной системой тьюторских занятий и колледжей.',
+                timeline: [
+                    { date: 'Окт – Ноя', title: 'Заявка и тесты', desc: 'Подача анкеты и профильных вступительных тестов' },
+                    { date: 'Декабрь', title: 'Собеседования', desc: 'Академические интервью с преподавателями колледжей' },
+                    { date: '15 янв', title: 'Магистратура / добор', desc: 'Подача на ряд магистерских программ' },
+                    { date: 'Октябрь', title: 'Начало учебного года', desc: 'Заселение в колледж в Оксфорде' }
+                ],
+                reviews: [
+                    {
+                        author: 'Даниил Р., магистратура',
+                        pros: 'Глубокие академические дискуссии и сильная сеть выпускников.',
+                        cons: 'Высокая стоимость обучения и жизни без гранта.',
+                        monthlySpendUSD: 1375
+                    }
+                ]
+            },
+            {
+                id: 'kaist',
+                name: 'Корейский институт передовых технологий (KAIST)',
+                shortName: 'KAIST',
+                defaultTier: 'optimal',
+                country: 'Южная Корея',
+                flag: '🇰🇷',
+                city: 'Тэджон',
+                qsRank: 53,
+                qsLabel: 'QS #53',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://admission.kaist.ac.kr/intl-undergraduate/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Инженерия', 'Бизнес и Экономика'],
+                tuitionUSD: 0,
+                livingUSD: 4800,
+                dormUSD: 1500,
+                foodTransportUSD: 2700,
+                insuranceFeesUSD: 600,
+                startupUSD: 1500,
+                fullGrant: true,
+                grantBadge: '100% Грант KAIST + стипендия',
+                grantDetails: 'Полное покрытие стоимости обучения для принятых иностранных студентов + ежемесячная стипендия и общежития на кампусе.',
+                deadlineDisplay: '15 янв 2027',
+                deadlineBucket: 'urgent',
+                deadlineUrgent: true,
+                canWork: true,
+                workPermit: 'Разрешена подработка до 20 часов в неделю (после одобрения вузом/миграцией)',
+                postGradWork: 'Виза поиска работы D-10 и переход на рабочую визу E-7',
+                citySafety: 'Современный безопасный наукоград с развитым кампусом и невысокими бытовыми тратами',
+                minIelts: 6.5,
+                minGpa: 4.7,
+                acceptanceRate: 14,
+                image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-indigo-950 via-blue-900 to-teal-800',
+                description: 'Технологический университет с обучением на английском языке, сильной базой в точных науках и поддержкой иностранных студентов.',
+                timeline: [
+                    { date: '15 янв', title: 'Дедлайн подачи', desc: 'Заполнение анкеты, эссе и рекомендаций' },
+                    { date: 'Февраль', title: 'Собеседование', desc: 'Онлайн-интервью при необходимости' },
+                    { date: 'Март', title: 'Итоги и грант', desc: 'Получение решения о зачислении и стипендии' },
+                    { date: 'Сентябрь', title: 'Начало семестра', desc: 'Заселение в общежитие кампуса в Тэджоне' }
+                ],
+                reviews: [
+                    {
+                        author: 'Азирет Н., 1 курс (EE)',
+                        pros: '100% грант на обучение, стипендия покрывает базовые расходы, сильная математика.',
+                        cons: 'Интенсивная учебная нагрузка и проекты во время сессии.',
+                        monthlySpendUSD: 400
+                    }
+                ]
+            },
+            {
+                id: 'nu',
+                name: 'Назарбаев Университет (Nazarbayev University)',
+                shortName: 'NU Astana',
+                defaultTier: 'high',
+                country: 'Казахстан',
+                flag: '🇰🇿',
+                city: 'Астана',
+                qsRank: 511,
+                qsLabel: 'QS #511',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://nu.edu.kz/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Инженерия', 'Медицина', 'Бизнес и Экономика'],
+                tuitionUSD: 0,
+                livingUSD: 3600,
+                dormUSD: 900,
+                foodTransportUSD: 2200,
+                insuranceFeesUSD: 500,
+                startupUSD: 1100,
+                fullGrant: true,
+                grantBadge: 'Грант 100% для стипендиатов',
+                grantDetails: 'Грантовое обучение с покрытием стоимости программы и стипендиальной поддержкой для победителей конкурса.',
+                deadlineDisplay: '10 апр 2027',
+                deadlineBucket: 'spring2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'Возможность стажировок и работы с учётом правил пребывания',
+                postGradWork: 'Карьерные ярмарки и трудоустройство в крупных компаниях региона',
+                citySafety: 'Современный кампус в Астане с развитой инфраструктурой и удобной логистикой',
+                minIelts: 6.5,
+                minGpa: 4.5,
+                acceptanceRate: 24,
+                image: 'https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-cyan-900 via-royal-900 to-blue-800',
+                description: 'Исследовательский университет с обучением на английском языке, современными лабораториями и высокими академическими стандартами.',
+                timeline: [
+                    { date: 'До 10 апр', title: 'Подача заявки', desc: 'Регистрация на портале приёмной комиссии' },
+                    { date: 'Май', title: 'Отбор и тесты', desc: 'Проверка результатов экзаменов и документов' },
+                    { date: 'Июнь', title: 'Итоги конкурса', desc: 'Уведомление о присуждении гранта' },
+                    { date: 'Август', title: 'Начало обучения', desc: 'Заселение в кампус в Астане' }
+                ],
+                reviews: [
+                    {
+                        author: 'Руслан А., 2 курс (CS)',
+                        pros: 'Сильная академическая среда, современные лаборатории, доступные бытовые расходы.',
+                        cons: 'Высокий конкурс и строгие требования к успеваемости.',
+                        monthlySpendUSD: 300
+                    }
+                ]
+            },
+            {
+                id: 'koc',
+                name: 'Университет Коч (Koç University)',
+                shortName: 'Koç University',
+                defaultTier: 'high',
+                country: 'Турция',
+                flag: '🇹🇷',
+                city: 'Стамбул',
+                qsRank: 401,
+                qsLabel: 'QS #401',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://international.ku.edu.tr/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: true,
+                majors: ['Медицина', 'Бизнес и Экономика', 'Инженерия', 'Международные отношения'],
+                tuitionUSD: 19500,
+                livingUSD: 6200,
+                dormUSD: 2600,
+                foodTransportUSD: 2800,
+                insuranceFeesUSD: 800,
+                startupUSD: 1700,
+                fullGrant: true,
+                grantBadge: 'Стипендии до 100%',
+                grantDetails: 'Академические стипендии 25%, 50%, 75% и 100% на обучение для сильных абитуриентов, а также государственные гранты.',
+                deadlineDisplay: '02 июл 2027',
+                deadlineBucket: 'summer_autumn2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'Возможность работы ассистентом и стажировок в компаниях Стамбула',
+                postGradWork: 'Сильная сеть выпускников в бизнесе, медицине и международных компаниях',
+                citySafety: 'Закрытый кампус с охраной и общежитиями; крупный динамичный мегаполис',
+                minIelts: 6.0,
+                minGpa: 4.4,
+                acceptanceRate: 30,
+                image: 'https://images.unsplash.com/photo-1592280771190-3e2e4d571952?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-rose-950 via-red-900 to-amber-900',
+                description: 'Частный университет с обучением на английском языке, сильными программами в бизнесе, инженерии и медицине и гибкими стипендиями.',
+                timeline: [
+                    { date: 'Фев – Апр', title: 'Приоритетный приём', desc: 'Подача заявки с шансом на повышенную стипендию' },
+                    { date: '02 июл', title: 'Основной дедлайн', desc: 'Завершение приёма документов на осенний семестр' },
+                    { date: 'Август', title: 'Оформление ВНЖ', desc: 'Регистрация и заселение в кампус' },
+                    { date: 'Сентябрь', title: 'Старт занятий', desc: 'Начало осеннего семестра в Стамбуле' }
+                ],
+                reviews: [
+                    {
+                        author: 'Кайрат О., 2 курс (Business)',
+                        pros: 'Комфортный кампус, преподаватели с международным опытом, реальные стипендии.',
+                        cons: 'Без стипендии стоимость обучения выше среднего по региону.',
+                        monthlySpendUSD: 520
+                    }
+                ]
+            },
+
+            // --- 12 ДОПОЛНИТЕЛЬНЫХ УНИВЕРСИТЕТОВ ---
+            {
+                id: 'lmu',
+                name: 'Мюнхенский университет Людвига-Максимилиана (LMU Munich)',
+                shortName: 'LMU Munich',
+                defaultTier: 'optimal',
+                country: 'Германия',
+                flag: '🇩🇪',
+                city: 'Мюнхен',
+                qsRank: 59,
+                qsLabel: 'QS #59',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.lmu.de/en/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Немецкий / Английский',
+                noLanguageCertOption: false,
+                majors: ['Бизнес и Экономика', 'Медицина', 'IT и Computer Science', 'Международные отношения'],
+                tuitionUSD: 0,
+                livingUSD: 11600,
+                dormUSD: 4700,
+                foodTransportUSD: 4500,
+                insuranceFeesUSD: 2400,
+                startupUSD: 3500,
+                fullGrant: true,
+                grantBadge: 'Обучение $0 / Стипендии DAAD',
+                grantDetails: 'Государственный вуз без платы за обучение; студенты оплачивают только семестровый взнос и проживание.',
+                deadlineDisplay: '15 июл 2027',
+                deadlineBucket: 'summer_autumn2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'До 140 полных дней в году или в рамках студенческой занятости',
+                postGradWork: '18 месяцев после выпуска на поиск работы по специальности в Германии',
+                citySafety: 'Безопасный город с высокой культурой и сильным рынком труда',
+                minIelts: 6.5,
+                minGpa: 4.5,
+                acceptanceRate: 21,
+                image: 'https://images.unsplash.com/photo-1519452575417-564c1401ecc0?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-blue-950 via-slate-800 to-royal-700',
+                description: 'Один из ведущих классических исследовательских университетов Европы с сильными факультетами естественных наук, медицины, экономики и гуманитарных дисциплин.',
+                timeline: [
+                    { date: 'Мар – Апр', title: 'Подготовка документов', desc: 'Проверка требований программы и языковых сертификатов' },
+                    { date: '15 июл', title: 'Подача на зимний семестр', desc: 'Отправка заявки и академических выписок' },
+                    { date: 'Август', title: 'Виза и заселение', desc: 'Оформление визы и размещение в Мюнхене' },
+                    { date: 'Октябрь', title: 'Старт обучения', desc: 'Начало лекций и семинаров' }
+                ],
+                reviews: [
+                    {
+                        author: 'Алина С., магистратура (Economics)',
+                        pros: 'Сильная теоретическая база, нет платы за обучение, высокий уровень жизни.',
+                        cons: 'Конкурентный рынок аренды жилья в Мюнхене.',
+                        monthlySpendUSD: 960
+                    }
+                ]
+            },
+            {
+                id: 'heidelberg',
+                name: 'Гейдельбергский университет (Heidelberg University)',
+                shortName: 'Heidelberg University',
+                defaultTier: 'optimal',
+                country: 'Германия',
+                flag: '🇩🇪',
+                city: 'Гейдельберг',
+                qsRank: 84,
+                qsLabel: 'QS #84',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.uni-heidelberg.de/en',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Немецкий / Английский',
+                noLanguageCertOption: false,
+                majors: ['Медицина', 'Международные отношения', 'Бизнес и Экономика'],
+                tuitionUSD: 0,
+                livingUSD: 10500,
+                dormUSD: 4100,
+                foodTransportUSD: 4200,
+                insuranceFeesUSD: 2200,
+                startupUSD: 3100,
+                fullGrant: true,
+                grantBadge: 'Обучение $0 / Стипендии DAAD',
+                grantDetails: 'Государственный университет с бесплатным базовым обучением и доступом к исследовательским стипендиям.',
+                deadlineDisplay: '15 июн 2027',
+                deadlineBucket: 'summer_autumn2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'До 140 полных дней в году или в рамках студенческой подработки',
+                postGradWork: '18 месяцев после выпуска на трудоустройство в Германии',
+                citySafety: 'Тихий безопасный университетский город с уютной атмосферой',
+                minIelts: 6.5,
+                minGpa: 4.5,
+                acceptanceRate: 22,
+                image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-slate-900 via-indigo-950 to-blue-800',
+                description: 'Старейший университет Германии, признанный центр медицинских, биологических и гуманитарных исследований.',
+                timeline: [
+                    { date: 'Фев – Мар', title: 'Сбор пакета документов', desc: 'Подготовка дипломов, оценок и языковых тестов' },
+                    { date: '15 июн', title: 'Подача заявки', desc: 'Завершение подачи на выбранную программу' },
+                    { date: 'Август', title: 'Оформление визы', desc: 'Получение въездных документов' },
+                    { date: 'Октябрь', title: 'Начало семестра', desc: 'Старт занятий в Гейдельберге' }
+                ],
+                reviews: [
+                    {
+                        author: 'Мадина Ж., магистратура (Life Sciences)',
+                        pros: 'Сильные научные институты, комфортный город для учёбы.',
+                        cons: 'На многих программах важен уверенный немецкий язык.',
+                        monthlySpendUSD: 875
+                    }
+                ]
+            },
+            {
+                id: 'toronto',
+                name: 'Университет Торонто (University of Toronto)',
+                shortName: 'University of Toronto',
+                defaultTier: 'ambitious',
+                country: 'Канада',
+                flag: '🇨🇦',
+                city: 'Торонто',
+                qsRank: 25,
+                qsLabel: 'QS #25',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://future.utoronto.ca/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Бизнес и Экономика', 'Инженерия', 'Международные отношения'],
+                tuitionUSD: 44500,
+                livingUSD: 15800,
+                dormUSD: 7800,
+                foodTransportUSD: 5800,
+                insuranceFeesUSD: 2200,
+                startupUSD: 4200,
+                fullGrant: true,
+                grantBadge: 'Lester B. Pearson / Стипендии',
+                grantDetails: 'Доступны стипендиальные программы (включая Lester B. Pearson для сильных иностранных кандидатов) и ассистентства в магистратуре.',
+                deadlineDisplay: '15 янв 2027',
+                deadlineBucket: 'urgent',
+                deadlineUrgent: true,
+                canWork: true,
+                workPermit: 'До 24 часов в неделю во время учёбы и полный день на каникулах',
+                postGradWork: 'Разрешение на работу после выпуска (PGWP) при соответствии требованиям программы',
+                citySafety: 'Многокультурный мегаполис с высоким уровнем безопасности и развитой IT-индустрией',
+                minIelts: 6.5,
+                minGpa: 4.7,
+                acceptanceRate: 19,
+                image: 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-blue-950 via-royal-900 to-sky-800',
+                description: 'Крупнейший исследовательский университет Канады с широким выбором программ в области искусственного интеллекта, бизнеса и естественных наук.',
+                timeline: [
+                    { date: 'Ноя – Дек', title: 'Подача заявки и эссе', desc: 'Заполнение анкеты OUAC и дополнительных форм' },
+                    { date: '15 янв', title: 'Основной дедлайн', desc: 'Завершение приёма заявок на ряд программ' },
+                    { date: 'Апр – Май', title: 'Оффер и разрешение на учёбу', desc: 'Получение приглашения и подача на study permit' },
+                    { date: 'Сентябрь', title: 'Начало занятий', desc: 'Старт осеннего семестра в Торонто' }
+                ],
+                reviews: [
+                    {
+                        author: 'Бектур Э., бакалавриат (CS)',
+                        pros: 'Сильная школа компьютерных наук, большой выбор курсов и клубов.',
+                        cons: 'Высокая стоимость обучения без стипендии.',
+                        monthlySpendUSD: 1315
+                    }
+                ]
+            },
+            {
+                id: 'ubc',
+                name: 'Университет Британской Колумбии (UBC)',
+                shortName: 'UBC Vancouver',
+                defaultTier: 'optimal',
+                country: 'Канада',
+                flag: '🇨🇦',
+                city: 'Ванкувер',
+                qsRank: 38,
+                qsLabel: 'QS #38',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://you.ubc.ca/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Инженерия', 'Бизнес и Экономика'],
+                tuitionUSD: 39800,
+                livingUSD: 15200,
+                dormUSD: 7400,
+                foodTransportUSD: 5600,
+                insuranceFeesUSD: 2200,
+                startupUSD: 4000,
+                fullGrant: true,
+                grantBadge: 'International Leader / Стипендии',
+                grantDetails: 'Доступны вступительные стипендии и гранты за академические достижения и лидерский опыт.',
+                deadlineDisplay: '15 янв 2027',
+                deadlineBucket: 'urgent',
+                deadlineUrgent: true,
+                canWork: true,
+                workPermit: 'Подработка во время учёбы и полный график в каникулярные периоды',
+                postGradWork: 'Возможность оформления разрешения на работу после выпуска по правилам Канады',
+                citySafety: 'Живописный и безопасный прибрежный город с мягким климатом',
+                minIelts: 6.5,
+                minGpa: 4.6,
+                acceptanceRate: 24,
+                image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-teal-950 via-royal-900 to-emerald-900',
+                description: 'Университет с зелёным кампусом в Ванкувере, сильными программами в инженерии, экологии, бизнесе и компьютерных науках.',
+                timeline: [
+                    { date: 'Ноя – Дек', title: 'Заполнение профиля', desc: 'Описание достижений и внеучебной активности' },
+                    { date: '15 янв', title: 'Дедлайн подачи', desc: 'Отправка финальной заявки и оценок' },
+                    { date: 'Мар – Апр', title: 'Результаты приёма', desc: 'Получение решения о зачислении и стипендии' },
+                    { date: 'Сентябрь', title: 'Старт обучения', desc: 'Заселение и начало семестра в Ванкувере' }
+                ],
+                reviews: [
+                    {
+                        author: 'София Д., 2 курс (Engineering)',
+                        pros: 'Красивый кампус у океана, сильная практика Co-op.',
+                        cons: 'Высокие цены на аренду жилья в Ванкувере.',
+                        monthlySpendUSD: 1265
+                    }
+                ]
+            },
+            {
+                id: 'eth',
+                name: 'Высшая техническая школа Цюриха (ETH Zurich)',
+                shortName: 'ETH Zurich',
+                defaultTier: 'ambitious',
+                country: 'Швейцария',
+                flag: '🇨🇭',
+                city: 'Цюрих',
+                qsRank: 7,
+                qsLabel: 'QS #7 в мире',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://ethz.ch/en.html',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Немецкий (Бакалавр) / Английский (Магистратура)',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Инженерия', 'Бизнес и Экономика'],
+                tuitionUSD: 1600,
+                livingUSD: 22000,
+                dormUSD: 9500,
+                foodTransportUSD: 9500,
+                insuranceFeesUSD: 3000,
+                startupUSD: 5500,
+                fullGrant: true,
+                grantBadge: 'Excellence Scholarship / Гранты',
+                grantDetails: 'Сравнительно невысокая плата за обучение и стипендиальные программы для сильных студентов магистратуры.',
+                deadlineDisplay: '31 мар 2027',
+                deadlineBucket: 'spring2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'До 15 часов в неделю во время семестра (после первых месяцев адаптации)',
+                postGradWork: 'До 6 месяцев на поиск работы в Швейцарии для выпускников вузов',
+                citySafety: 'Один из самых безопасных и благополучных городов мира с высоким уровнем жизни',
+                minIelts: 7.0,
+                minGpa: 4.8,
+                acceptanceRate: 12,
+                image: 'https://images.unsplash.com/photo-1515488764276-beab7634c1e7?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-slate-900 via-royal-900 to-teal-900',
+                description: 'Флагман инженерного и научного образования в Европе, где учились и работали десятки лауреатов Нобелевской премии.',
+                timeline: [
+                    { date: 'Фев – Мар', title: 'Подготовка портфолио', desc: 'Сбор выписок, мотивационного письма и рекомендаций' },
+                    { date: '31 мар', title: 'Подача на магистратуру', desc: 'Загрузка документов на портал ETH' },
+                    { date: 'Июн – Июл', title: 'Виза и ВНЖ', desc: 'Подтверждение финансов и оформление документов' },
+                    { date: 'Сентябрь', title: 'Начало учебного года', desc: 'Старт осеннего семестра в Цюрихе' }
+                ],
+                reviews: [
+                    {
+                        author: 'Илья В., магистратура (Data Science)',
+                        pros: 'Выдающийся уровень преподавания и исследований, безопасный город.',
+                        cons: 'Очень дорогие продукты, транспорт и жильё в Швейцарии.',
+                        monthlySpendUSD: 1830
+                    }
+                ]
+            },
+            {
+                id: 'nus',
+                name: 'Национальный университет Сингапура (NUS)',
+                shortName: 'NUS Singapore',
+                defaultTier: 'ambitious',
+                country: 'Сингапур',
+                flag: '🇸🇬',
+                city: 'Сингапур',
+                qsRank: 8,
+                qsLabel: 'QS #8 в мире',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://nus.edu.sg/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Бизнес и Экономика', 'Инженерия'],
+                tuitionUSD: 29500,
+                livingUSD: 11200,
+                dormUSD: 4800,
+                foodTransportUSD: 4800,
+                insuranceFeesUSD: 1600,
+                startupUSD: 3400,
+                fullGrant: true,
+                grantBadge: 'Гранты MOE / Стипендии NUS',
+                grantDetails: 'Доступны стипендии и грантовые программы на обучение при выполнении конкурсных и пост-учебных условий.',
+                deadlineDisplay: '28 фев 2027',
+                deadlineBucket: 'spring2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'До 16 часов в неделю в учебное время и полный день на каникулах',
+                postGradWork: 'Возможности трудоустройства в финансовом и технологическом центре Азии',
+                citySafety: 'Исключительно высокий уровень безопасности, порядок и удобный транспорт',
+                minIelts: 7.0,
+                minGpa: 4.8,
+                acceptanceRate: 10,
+                image: 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-cyan-950 via-blue-900 to-emerald-900',
+                description: 'Ведущий университет Азии с обучением на английском языке, сильными программами в IT, финансах и инновациях.',
+                timeline: [
+                    { date: 'Янв – Фев', title: 'Подача заявки', desc: 'Заполнение анкеты и прикрепление результатов экзаменов' },
+                    { date: 'Апр – Май', title: 'Собеседования и итоги', desc: 'Рассмотрение кандидатур и распределение стипендий' },
+                    { date: 'Июнь', title: 'Оформление Student Pass', desc: 'Получение студенческого пропуска в Сингапур' },
+                    { date: 'Август', title: 'Начало семестра', desc: 'Заселение на кампус Kent Ridge' }
+                ],
+                reviews: [
+                    {
+                        author: 'Адилет М., 2 курс (Computing)',
+                        pros: 'Высочайший уровень безопасности, сильное IT-сообщество, английский язык во всём городе.',
+                        cons: 'Жаркий климат и высокая стоимость жизни без стипендии.',
+                        monthlySpendUSD: 930
+                    }
+                ]
+            },
+            {
+                id: 'uva',
+                name: 'Амстердамский университет (University of Amsterdam)',
+                shortName: 'UvA Amsterdam',
+                defaultTier: 'optimal',
+                country: 'Нидерланды',
+                flag: '🇳🇱',
+                city: 'Амстердам',
+                qsRank: 55,
+                qsLabel: 'QS #55',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.uva.nl/en',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: false,
+                majors: ['Бизнес и Экономика', 'Международные отношения', 'IT и Computer Science'],
+                tuitionUSD: 16500,
+                livingUSD: 13800,
+                dormUSD: 6800,
+                foodTransportUSD: 5200,
+                insuranceFeesUSD: 1800,
+                startupUSD: 3700,
+                fullGrant: true,
+                grantBadge: 'Amsterdam Merit / Holland',
+                grantDetails: 'Доступны стипендиальные программы за академические успехи и государственные гранты для отдельных категорий.',
+                deadlineDisplay: '01 апр 2027',
+                deadlineBucket: 'spring2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'До 16 часов в неделю (или сезонная работа) при наличии разрешения на труд',
+                postGradWork: 'Orientation Year (виза на 1 год для поиска работы после выпуска в Нидерландах)',
+                citySafety: 'Открытая международная среда, развитая велоинфраструктура и английский повсюду',
+                minIelts: 6.5,
+                minGpa: 4.5,
+                acceptanceRate: 25,
+                image: 'https://images.unsplash.com/photo-1534351590666-13e3e96b5017?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-orange-950 via-amber-900 to-royal-900',
+                description: 'Крупный исследовательский университет в Амстердаме с множеством англоязычных программ в социальных науках, экономике и IT.',
+                timeline: [
+                    { date: 'Фев – Мар', title: 'Подача в Studielink и UvA', desc: 'Регистрация и загрузка мотивационных материалов' },
+                    { date: '01 апр', title: 'Основной дедлайн', desc: 'Завершение приёма заявок на большинство программ' },
+                    { date: 'Июнь – Июл', title: 'Вид на жительство', desc: 'Оформление документов на въезд через университет' },
+                    { date: 'Сентябрь', title: 'Старт семестра', desc: 'Начало обучения в Амстердаме' }
+                ],
+                reviews: [
+                    {
+                        author: 'Карина Т., магистратура (Media & Business)',
+                        pros: 'Международная атмосфера, всё понятно на английском, виза после выпуска.',
+                        cons: 'Сложно найти доступное жильё в Амстердаме без помощи вуза.',
+                        monthlySpendUSD: 1150
+                    }
+                ]
+            },
+            {
+                id: 'metu',
+                name: 'Ближневосточный технический университет (METU)',
+                shortName: 'METU Ankara',
+                defaultTier: 'high',
+                country: 'Турция',
+                flag: '🇹🇷',
+                city: 'Анкара',
+                qsRank: 285,
+                qsLabel: 'QS #285',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.metu.edu.tr/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский',
+                noLanguageCertOption: true,
+                majors: ['Инженерия', 'IT и Computer Science', 'Бизнес и Экономика'],
+                tuitionUSD: 3200,
+                livingUSD: 4400,
+                dormUSD: 1300,
+                foodTransportUSD: 2400,
+                insuranceFeesUSD: 700,
+                startupUSD: 1200,
+                fullGrant: true,
+                grantBadge: 'Гранты Türkiye Bursları / Вуз',
+                grantDetails: 'Доступна государственная программа Türkiye Bursları и внутренние стипендии; умеренная стоимость обучения.',
+                deadlineDisplay: '20 фев 2027',
+                deadlineBucket: 'spring2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'Возможность работы на кампусе и стажировок в технологических парках Анкары',
+                postGradWork: 'Сильная инженерная репутация в регионе и странах Ближнего Востока/Европы',
+                citySafety: 'Большой зелёный кампус в Анкаре с общежитиями и спокойным ритмом жизни',
+                minIelts: 6.0,
+                minGpa: 4.3,
+                acceptanceRate: 34,
+                image: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-red-950 via-slate-900 to-royal-900',
+                description: 'Один из сильнейших государственных технических вузов Турции с обучением на английском языке и доступной честной сметой.',
+                timeline: [
+                    { date: 'Янв – Фев', title: 'Подача заявки и гранты', desc: 'Отправка документов и заявок на стипендии' },
+                    { date: 'Апр – Май', title: 'Итоги отбора', desc: 'Получение приглашения на обучение' },
+                    { date: 'Август', title: 'Переезд и общежитие', desc: 'Заселение в студенческий городок в Анкаре' },
+                    { date: 'Сентябрь', title: 'Начало занятий', desc: 'Старт осеннего семестра' }
+                ],
+                reviews: [
+                    {
+                        author: 'Эрмек Б., 2 курс (Computer Eng.)',
+                        pros: 'Сильная техническая подготовка и невысокие расходы на проживание.',
+                        cons: 'Требуется усидчивость на технических курсах.',
+                        monthlySpendUSD: 365
+                    }
+                ]
+            },
+            {
+                id: 'kfu',
+                name: 'Казанский федеральный университет (КФУ)',
+                shortName: 'КФУ Казань',
+                defaultTier: 'high',
+                country: 'Россия',
+                flag: '🇷🇺',
+                city: 'Казань',
+                qsRank: 451,
+                qsLabel: 'Региональный лидер',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://kpfu.ru/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Русский / Английский',
+                noLanguageCertOption: true,
+                majors: ['IT и Computer Science', 'Медицина', 'Бизнес и Экономика', 'Международные отношения'],
+                tuitionUSD: 2800,
+                livingUSD: 3400,
+                dormUSD: 800,
+                foodTransportUSD: 2100,
+                insuranceFeesUSD: 500,
+                startupUSD: 950,
+                fullGrant: true,
+                grantBadge: 'Квоты и гранты до 100%',
+                grantDetails: 'Доступны бюджетные места по квотам, олимпиадам и стипендиальные программы.',
+                deadlineDisplay: '20 июл 2027',
+                deadlineBucket: 'summer_autumn2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'Возможность подработки и стажировок в IT-компаниях Казани',
+                postGradWork: 'Развитый IT-кластер и рынок труда в Казани и по всему СНГ',
+                citySafety: 'Комфортный, ухоженный студенческий город с развитым транспортом',
+                minIelts: 5.5,
+                minGpa: 4.2,
+                acceptanceRate: 46,
+                image: 'https://images.unsplash.com/photo-1541829070764-84a7d35dd62e?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-royal-900 via-blue-800 to-indigo-900',
+                description: 'Крупный классический университет с сильными направлениями в IT, медицине, естественных науках и международных отношениях.',
+                timeline: [
+                    { date: 'Мар – Апр', title: 'Квоты и олимпиады', desc: 'Участие в отборочных этапах и конкурсах' },
+                    { date: 'Июнь – Июл', title: 'Приём документов', desc: 'Подача заявления и вступительные испытания' },
+                    { date: 'Август', title: 'Заселение', desc: 'Размещение в Деревне Универсиады' },
+                    { date: 'Сентябрь', title: 'Начало учёбы', desc: 'Старт занятий в Казани' }
+                ],
+                reviews: [
+                    {
+                        author: 'Айгуль С., 3 курс (IT)',
+                        pros: 'Понятная адаптация для студентов из СНГ, невысокие бытовые траты.',
+                        cons: 'На часть программ нужно сдавать профильные экзамены.',
+                        monthlySpendUSD: 285
+                    }
+                ]
+            },
+            {
+                id: 'itmo',
+                name: 'Университет ИТМО',
+                shortName: 'ИТМО',
+                defaultTier: 'optimal',
+                country: 'Россия',
+                flag: '🇷🇺',
+                city: 'Санкт-Петербург',
+                qsRank: 431,
+                qsLabel: 'Лидер IT / Олимпиад',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://itmo.ru/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Русский / Английский',
+                noLanguageCertOption: true,
+                majors: ['IT и Computer Science', 'Инженерия', 'Бизнес и Экономика'],
+                tuitionUSD: 3600,
+                livingUSD: 4600,
+                dormUSD: 1100,
+                foodTransportUSD: 2900,
+                insuranceFeesUSD: 600,
+                startupUSD: 1250,
+                fullGrant: true,
+                grantBadge: 'Бюджет / Гранты до 100%',
+                grantDetails: 'Конкурсные места, стипендии за науку и достижения, а также гранты на обучение.',
+                deadlineDisplay: '25 июл 2027',
+                deadlineBucket: 'summer_autumn2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'Активная проектная работа, стажировки в IT и R&D-центрах',
+                postGradWork: 'Высокий спрос на выпускников в технологических компаниях и стартапах',
+                citySafety: 'Крупный культурный и технологический центр с насыщенной студенческой жизнью',
+                minIelts: 5.5,
+                minGpa: 4.5,
+                acceptanceRate: 26,
+                image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-indigo-950 via-royal-800 to-cyan-800',
+                description: 'Один из ведущих технологических вузов в сфере программирования, искусственного интеллекта, оптики и цифровых продуктов.',
+                timeline: [
+                    { date: 'Фев – Апр', title: 'Конкурсы и портфолио', desc: 'Участие в профильных конкурсах и олимпиадах' },
+                    { date: 'Июнь – Июл', title: 'Подача документов', desc: 'Оформление заявления на бакалавриат или магистратуру' },
+                    { date: 'Август', title: 'Заселение', desc: 'Оформление общежития и адаптация' },
+                    { date: 'Сентябрь', title: 'Начало семестра', desc: 'Старт занятий в Санкт-Петербурге' }
+                ],
+                reviews: [
+                    {
+                        author: 'Максим К., магистратура (AI)',
+                        pros: 'Сильное IT-комьюнити, хакатоны, проектный подход с первых недель.',
+                        cons: 'Высокая плотность дедлайнов по учебным и проектным задачам.',
+                        monthlySpendUSD: 385
+                    }
+                ]
+            },
+            {
+                id: 'hse',
+                name: 'Национальный исследовательский университет «Высшая школа экономики» (НИУ ВШЭ)',
+                shortName: 'НИУ ВШЭ',
+                defaultTier: 'optimal',
+                country: 'Россия',
+                flag: '🇷🇺',
+                city: 'Москва',
+                qsRank: 316,
+                qsLabel: 'Лидер Экономика / IT',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://www.hse.ru/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Русский / Английский',
+                noLanguageCertOption: true,
+                majors: ['Бизнес и Экономика', 'IT и Computer Science', 'Международные отношения'],
+                tuitionUSD: 5200,
+                livingUSD: 5800,
+                dormUSD: 1500,
+                foodTransportUSD: 3600,
+                insuranceFeesUSD: 700,
+                startupUSD: 1500,
+                fullGrant: true,
+                grantBadge: 'Скидки до 70% / Квоты',
+                grantDetails: 'Скидки по результатам испытаний и олимпиад, а также квотные и стипендиальные программы.',
+                deadlineDisplay: '20 июл 2027',
+                deadlineBucket: 'summer_autumn2027',
+                deadlineUrgent: false,
+                canWork: true,
+                workPermit: 'Широкие возможности стажировок в крупных компаниях и банках',
+                postGradWork: 'Сильный карьерный центр и сеть выпускников в бизнесе и технологиях',
+                citySafety: 'Крупный мегаполис с развитым метро и инфраструктурой',
+                minIelts: 6.0,
+                minGpa: 4.5,
+                acceptanceRate: 23,
+                image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-royal-900 via-slate-900 to-blue-800',
+                description: 'Университет с сильными программами в экономике, анализе данных, международных отношениях и менеджменте.',
+                timeline: [
+                    { date: 'Фев – Апр', title: 'Подготовка и конкурсы', desc: 'Проверка проходных баллов и конкурсных треков' },
+                    { date: 'Июнь – Июл', title: 'Приёмная кампания', desc: 'Подача документов и сдача экзаменов' },
+                    { date: 'Август', title: 'Заселение', desc: 'Размещение в студенческом общежитии' },
+                    { date: 'Сентябрь', title: 'Старт учёбы', desc: 'Начало учебного года' }
+                ],
+                reviews: [
+                    {
+                        author: 'Диана Н., 2 курс (Data & Business)',
+                        pros: 'Современные учебные планы, сильная сеть контактов и стажировок.',
+                        cons: 'Аренда и жизнь в Москве дороже, чем в регионах.',
+                        monthlySpendUSD: 485
+                    }
+                ]
+            },
+            {
+                id: 'snu',
+                name: 'Сеульский национальный университет (Seoul National University)',
+                shortName: 'SNU Seoul',
+                defaultTier: 'ambitious',
+                country: 'Южная Корея',
+                flag: '🇰🇷',
+                city: 'Сеул',
+                qsRank: 31,
+                qsLabel: 'QS #31',
+                verifiedLabel: 'Актуально: декабрь 2026',
+                officialUrl: 'https://en.snu.ac.kr/',
+                degrees: ['Бакалавриат', 'Магистратура'],
+                language: 'Английский / Корейский',
+                noLanguageCertOption: false,
+                majors: ['IT и Computer Science', 'Бизнес и Экономика', 'Инженерия', 'Международные отношения'],
+                tuitionUSD: 6200,
+                livingUSD: 8400,
+                dormUSD: 3100,
+                foodTransportUSD: 4300,
+                insuranceFeesUSD: 1000,
+                startupUSD: 2500,
+                fullGrant: true,
+                grantBadge: 'Грант GKS / Стипендии SNU',
+                grantDetails: 'Доступны правительственный грант GKS и стипендии SNU для иностранных студентов с высокими академическими показателями.',
+                deadlineDisplay: '12 дек 2026',
+                deadlineBucket: 'urgent',
+                deadlineUrgent: true,
+                canWork: true,
+                workPermit: 'Подработка по правилам студенческой визы после согласования',
+                postGradWork: 'Доступ к визам поиска работы и трудоустройству в корейских компаниях',
+                citySafety: 'Безопасный современный мегаполис с удобным транспортом и сервисами',
+                minIelts: 6.5,
+                minGpa: 4.8,
+                acceptanceRate: 13,
+                image: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=900&q=80',
+                gradient: 'from-blue-950 via-indigo-900 to-slate-900',
+                description: 'Ведущий государственный университет Южной Кореи с сильной академической репутацией и международными программами.',
+                timeline: [
+                    { date: 'Ноя – Дек', title: 'Подача заявки', desc: 'Подготовка документов, эссе и рекомендаций' },
+                    { date: 'Фев – Мар', title: 'Отбор и собеседование', desc: 'Проверка анкеты и академических результатов' },
+                    { date: 'Май – Июн', title: 'Итоги и виза', desc: 'Получение приглашения и оформление визы' },
+                    { date: 'Сентябрь', title: 'Начало семестра', desc: 'Заселение на кампус Gwanak в Сеуле' }
+                ],
+                reviews: [
+                    {
+                        author: 'Нурайым К., магистратура (Global Affairs)',
+                        pros: 'Сильный бренд вуза, безопасный Сеул, множество студенческих клубов.',
+                        cons: 'Высокий конкурс и конкурентная учебная среда.',
+                        monthlySpendUSD: 700
+                    }
+                ]
+            }
+        ];
+
+        // Данные для раздела «Гид по странам»
+        const COUNTRY_GUIDES = [
+            {
+                flag: '🇯🇵',
+                country: 'Япония',
+                subtitle: 'Государственные гранты MEXT, научные центры и безопасность',
+                grantHighlight: 'Грант MEXT и вузовские программы (например, Kyoto iUP) могут покрывать обучение, перелёт и ежемесячную стипендию.',
+                livingRangeUSD: [7200, 8900],
+                workRule: 'До 28 часов в неделю по разрешению иммиграции (до 40 ч/нед на каникулах).',
+                safetyAndCareer: 'Высокая безопасность городов; до 2 лет на поиск работы и оформление рабочей визы после выпуска.'
+            },
+            {
+                flag: '🇩🇪',
+                country: 'Германия',
+                subtitle: 'Сильное инженерное и IT-образование',
+                grantHighlight: 'Во многих государственных вузах базовое обучение без платы за учёбу (оплачивается семестровый взнос и жизнь) + стипендии DAAD.',
+                livingRangeUSD: [10500, 11800],
+                workRule: 'До 140 полных дней в году или в рамках студенческой занятости.',
+                safetyAndCareer: '18 месяцев после выпуска на поиск работы по специальности и сильный рынок труда.'
+            },
+            {
+                flag: '🇰🇷',
+                country: 'Южная Корея',
+                subtitle: 'Технологические кампусы и грант GKS',
+                grantHighlight: 'Правительственный грант GKS и стипендии вузов (KAIST, SNU) поддерживают учёбу и бытовые расходы.',
+                livingRangeUSD: [4800, 8400],
+                workRule: 'Подработка разрешена по миграционным правилам и при согласовании с вузом/миграцией.',
+                safetyAndCareer: 'Современная инфраструктура и визовые возможности для старта карьеры после выпуска.'
+            },
+            {
+                flag: '🇰🇬',
+                country: 'Кыргызстан',
+                subtitle: 'Международные программы без переезда и виз',
+                grantHighlight: 'Гранты и скидки до 100% по результатам испытаний, успеваемости и потребности семьи.',
+                livingRangeUSD: [3200, 3200],
+                workRule: 'Удобно совмещать обучение со стажировками, фрилансом и локальными проектами.',
+                safetyAndCareer: 'Близость к семье, нулевой визовый риск и быстрый старт в регионе.'
+            },
+            {
+                flag: '🇷🇺',
+                country: 'Россия',
+                subtitle: 'Крупные IT- и научные центры для студентов СНГ',
+                grantHighlight: 'Квоты, олимпиады, бюджетные места и стипендиальные программы в ведущих вузах (ИТМО, НИУ ВШЭ, КФУ).',
+                livingRangeUSD: [3400, 5800],
+                workRule: 'Удобно совмещать учёбу со стажировками и проектной работой.',
+                safetyAndCareer: 'Знакомый язык среды, сильные IT-сообщества и понятная адаптация.'
+            },
+            {
+                flag: '🇺🇸',
+                country: 'США',
+                subtitle: 'Мировые лидеры науки и адресная финпомощь',
+                grantHighlight: 'Need-based гранты в ряде вузов могут покрывать значительную часть или до 100% расходов при подтверждении дохода семьи.',
+                livingRangeUSD: [21500, 21500],
+                workRule: 'Работа на кампусе в семестре и практическая стажировка (OPT) после завершения программы.',
+                safetyAndCareer: 'Крупнейший рынок технологий и исследований; важно заранее закладывать стартовый капитал.'
+            }
+        ];
+
+        // Состояние приложения
+        const appState = {
+            currency: 'USD',
+            favorites: JSON.parse(localStorage.getItem('eduatlas_favs_v2') || '["auca", "tum", "kyoto", "utokyo"]'),
+            compareIds: ['auca', 'tum', 'kyoto', 'utokyo'],
+            scenarios: {
+                fullGrant: false,
+                noIelts: false,
+                urgentDeadline: false,
+                canWork: false
+            },
+            quizResult: {
+                active: false,
+                degree: 'Бакалавриат',
+                budgetUSD: 15000,
+                gpa: 4.6,
+                ielts: 6.5,
+                priority: 'balance',
+                categories: {} // id -> 'high' | 'optimal' | 'ambitious'
+            },
+            quizDraft: {
+                step: 1,
+                degree: 'Бакалавриат',
+                budgetUSD: 15000,
+                gpa: 4.6,
+                ielts: 6.5,
+                priority: 'balance'
+            }
+        };
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', () => {
+            syncCurrencyButtons();
+            updateBadges();
+            applyFilters();
+            renderComparisonSection();
+            renderCountryGuide();
+            initGlossaryTooltips();
+            lucide.createIcons();
+        });
+
+        // Уведомления
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colorMap = {
+                success: 'bg-emerald-600 text-white',
+                warning: 'bg-amber-600 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            const iconMap = {
+                success: 'check-circle-2',
+                warning: 'alert-circle',
+                info: 'info'
+            };
+            toast.className = `${colorMap[type] || colorMap.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 pointer-events-auto transition-all duration-300 translate-x-8 opacity-0`;
+            toast.innerHTML = `<i data-lucide="${iconMap[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            requestAnimationFrame(() => toast.classList.remove('translate-x-8', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-x-8', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Переключатель валют
+        function setCurrency(code) {
+            if (!CURRENCIES[code]) return;
+            appState.currency = code;
+            syncCurrencyButtons();
+            applyFilters();
+            renderComparisonSection();
+            renderCountryGuide();
+
+            const detailModal = document.getElementById('detail-modal');
+            const activeUniId = detailModal.dataset.currentUniId;
+            if (!detailModal.classList.contains('hidden') && activeUniId) {
+                openDetailModal(activeUniId);
+            }
+            showToast(`Валюта переключена на ${code}`, 'info');
+        }
+
+        function syncCurrencyButtons() {
+            document.querySelectorAll('.currency-btn').forEach(btn => {
+                const isActive = btn.dataset.currency === appState.currency;
+                btn.className = isActive
+                    ? 'currency-btn px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-white text-royal-900 shadow-sm'
+                    : 'currency-btn px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900';
+            });
+        }
+
+        // Форматирование суммы из USD в активную валюту
+        function formatMoney(usdAmount, options = {}) {
+            const cfg = CURRENCIES[appState.currency];
+            const raw = usdAmount * cfg.rate;
+            let rounded = Math.round(raw);
+            if (cfg.step > 1) {
+                rounded = Math.round(raw / cfg.step) * cfg.step;
+            }
+            if (usdAmount === 0 && options.zeroFree) {
+                return `${cfg.prefix}0${cfg.suffix} (Бесплатно)`;
+            }
+            const formattedNum = rounded.toLocaleString('ru-RU');
+            return `${cfg.prefix}${formattedNum}${cfg.suffix}`;
+        }
+
+        // Быстрые сценарии в один клик
+        function toggleScenario(key) {
+            appState.scenarios[key] = !appState.scenarios[key];
+            document.querySelectorAll('.scenario-chip').forEach(chip => {
+                const k = chip.dataset.scenario;
+                const active = !!appState.scenarios[k];
+                chip.className = active
+                    ? 'scenario-chip px-4 py-2.5 rounded-xl border border-royal-600 bg-royal-900 text-white text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 shadow-sm'
+                    : 'scenario-chip px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-royal-400 text-slate-700 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 shadow-soft';
+            });
+            applyFilters();
+        }
+
+        function setTabFilter(mode) {
+            document.getElementById('grant-toggle').checked = (mode === 'grants');
+            applyFilters();
+        }
+
+        function resetAllFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('country-select').value = 'all';
+            document.getElementById('degree-select').value = 'all';
+            document.getElementById('major-select').value = 'all';
+            document.getElementById('grant-toggle').checked = false;
+            document.getElementById('deadline-filter').value = 'all';
+            document.getElementById('sort-select').value = 'qs';
+
+            Object.keys(appState.scenarios).forEach(k => appState.scenarios[k] = false);
+            document.querySelectorAll('.scenario-chip').forEach(chip => {
+                chip.className = 'scenario-chip px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-royal-400 text-slate-700 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 shadow-soft';
+            });
+
+            appState.quizResult.active = false;
+            appState.quizResult.categories = {};
+            document.getElementById('active-quiz-summary').classList.add('hidden');
+
+            applyFilters();
+        }
+
+        // Фильтрация и сортировка каталога
+        function applyFilters() {
+            const q = document.getElementById('search-input').value.trim().toLowerCase();
+            const country = document.getElementById('country-select').value;
+            const degree = document.getElementById('degree-select').value;
+            const major = document.getElementById('major-select').value;
+            const grantOnly = document.getElementById('grant-toggle').checked;
+            const deadlineFilter = document.getElementById('deadline-filter').value;
+            const sortBy = document.getElementById('sort-select').value;
+
+            let list = UNIVERSITIES.filter(uni => {
+                const matchesQuery = !q ||
+                    uni.name.toLowerCase().includes(q) ||
+                    uni.shortName.toLowerCase().includes(q) ||
+                    uni.city.toLowerCase().includes(q) ||
+                    uni.country.toLowerCase().includes(q) ||
+                    uni.grantBadge.toLowerCase().includes(q);
+
+                const matchesCountry = country === 'all' || uni.country === country;
+                const matchesDegree = degree === 'all' || uni.degrees.includes(degree);
+                const matchesMajor = major === 'all' || uni.majors.includes(major);
+                const matchesGrantCheckbox = !grantOnly || (uni.fullGrant || uni.tuitionUSD === 0);
+
+                let matchesDeadline = true;
+                if (deadlineFilter === 'urgent') matchesDeadline = uni.deadlineUrgent;
+                if (deadlineFilter === 'spring2027') matchesDeadline = uni.deadlineBucket === 'spring2027';
+                if (deadlineFilter === 'summer_autumn2027') matchesDeadline = uni.deadlineBucket === 'summer_autumn2027';
+
+                if (appState.scenarios.fullGrant && !uni.fullGrant) return false;
+                if (appState.scenarios.noIelts && !uni.noLanguageCertOption) return false;
+                if (appState.scenarios.urgentDeadline && !uni.deadlineUrgent) return false;
+                if (appState.scenarios.canWork && !uni.canWork) return false;
+
+                return matchesQuery && matchesCountry && matchesDegree && matchesMajor && matchesGrantCheckbox && matchesDeadline;
+            });
+
+            if (sortBy === 'qs') {
+                list.sort((a, b) => a.qsRank - b.qsRank);
+            } else if (sortBy === 'total_asc') {
+                list.sort((a, b) => (a.tuitionUSD + a.livingUSD) - (b.tuitionUSD + b.livingUSD));
+            } else if (sortBy === 'startup_asc') {
+                list.sort((a, b) => a.startupUSD - b.startupUSD);
+            } else if (sortBy === 'acceptance_desc') {
+                list.sort((a, b) => b.acceptanceRate - a.acceptanceRate);
+            }
+
+            const countEl = document.getElementById('results-count');
+            const n = list.length;
+            const word = n === 1 ? 'вуз' : (n >= 2 && n <= 4 ? 'вуза' : 'вузов');
+            countEl.textContent = `${n} ${word}`;
+
+            const grid = document.getElementById('universities-grid');
+            const empty = document.getElementById('empty-state');
+
+            if (n === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                grid.innerHTML = list.map(renderUniversityCard).join('');
+            }
+            lucide.createIcons();
+        }
+
+        // Бейдж категории (из активного квиза либо базовый тир портфеля)
+        function getTierBadge(uni) {
+            const tier = appState.quizResult.active
+                ? (appState.quizResult.categories[uni.id] || uni.defaultTier)
+                : uni.defaultTier;
+
+            if (tier === 'high') {
+                return `<span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shadow-sm">Высокий шанс</span>`;
+            }
+            if (tier === 'optimal') {
+                return `<span class="px-2.5 py-1 rounded-lg bg-royal-600 text-white text-[11px] font-bold shadow-sm">Оптимальный выбор</span>`;
+            }
+            return `<span class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold shadow-sm">Амбициозная цель</span>`;
+        }
+
+        // Карточка университета
+        function renderUniversityCard(uni) {
+            const isFav = appState.favorites.includes(uni.id);
+            const isCompared = appState.compareIds.includes(uni.id);
+            const totalYear = uni.tuitionUSD + uni.livingUSD;
+            const firstReview = uni.reviews && uni.reviews[0];
+
+            return `
+                <article class="bg-white rounded-2xl border ${isCompared ? 'border-royal-600 ring-2 ring-royal-600/20' : 'border-slate-200/90'} shadow-soft hover:shadow-card transition-all duration-200 flex flex-col overflow-hidden group">
+                    <!-- Фото / Градиент -->
+                    <div class="relative h-44 bg-gradient-to-br ${uni.gradient} overflow-hidden">
+                        <img src="${uni.image}" alt="${uni.shortName}" onerror="this.style.display='none'"
+                            class="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/25 to-transparent"></div>
+
+                        <div class="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2.5 py-1 rounded-lg bg-white/95 text-royal-900 text-xs font-extrabold shadow-sm tabular-nums">${uni.qsLabel}</span>
+                                ${getTierBadge(uni)}
+                            </div>
+                            <button type="button" onclick="toggleFavorite('${uni.id}')" title="В избранное"
+                                class="w-9 h-9 rounded-xl bg-white/90 hover:bg-white flex items-center justify-center shadow-sm transition-transform active:scale-90 shrink-0">
+                                <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-slate-600'}"></i>
+                            </button>
+                        </div>
+
+                        <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-white">
+                            <span class="text-xs font-semibold text-white/95">${uni.flag} ${uni.country}, ${uni.city}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/95 text-white text-[10px] font-bold flex items-center gap-1 shrink-0">
+                                <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                                ${uni.verifiedLabel}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Контент карточки -->
+                    <div class="p-5 flex-1 flex flex-col">
+                        <h3 class="font-display font-bold text-lg text-slate-900 leading-snug mb-2 group-hover:text-royal-700 transition-colors">
+                            ${uni.name}
+                        </h3>
+
+                        <div class="flex flex-wrap items-center gap-1.5 mb-3.5">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">${uni.language}</span>
+                            <span class="px-2.5 py-1 rounded-lg ${uni.deadlineUrgent ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-amber-50 text-amber-700'} text-xs font-semibold tabular-nums">
+                                Дедлайн: ${uni.deadlineDisplay}
+                            </span>
+                        </div>
+
+                        <!-- Честная смета в активной валюте -->
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 mb-3 space-y-1.5 tabular-nums text-xs">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Честная смета</div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Обучение / год:</span>
+                                <span class="font-bold ${uni.tuitionUSD === 0 ? 'text-emerald-600' : 'text-slate-800'}">
+                                    ${formatMoney(uni.tuitionUSD, { zeroFree: true })}
+                                </span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Жизнь и быт / год:</span>
+                                <span class="font-semibold text-slate-700">~${formatMoney(uni.livingUSD)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Стартовый капитал:</span>
+                                <span class="font-semibold text-amber-700">~${formatMoney(uni.startupUSD)}</span>
+                            </div>
+                            <div class="pt-1.5 border-t border-slate-200/80 flex justify-between items-center">
+                                <span class="font-bold text-slate-800">Итого в год:</span>
+                                <span class="font-display font-extrabold text-sm text-royal-900">~${formatMoney(totalYear)}</span>
+                            </div>
+                        </div>
+
+                        <!-- Грант -->
+                        <div class="mb-3 flex items-start gap-2 text-xs text-emerald-900 bg-emerald-50/90 border border-emerald-200/70 rounded-xl p-2.5">
+                            <i data-lucide="award" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                            <span class="font-semibold leading-snug">${uni.grantBadge}</span>
+                        </div>
+
+                        <!-- Краткий отзыв студента -->
+                        ${firstReview ? `
+                            <div class="mb-4 text-xs text-slate-600 bg-slate-50/80 rounded-xl p-2.5 border border-slate-100">
+                                <div class="font-bold text-slate-800 mb-0.5">${firstReview.author}</div>
+                                <p class="line-clamp-2 leading-relaxed">«${firstReview.pros}»</p>
+                            </div>
+                        ` : ''}
+
+                        <!-- Кнопки действий + прямая ссылка -->
+                        <div class="mt-auto space-y-2">
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="openDetailModal('${uni.id}')"
+                                    class="flex-1 py-2.5 px-3.5 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1.5">
+                                    <span>Подробнее</span>
+                                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="toggleCompare('${uni.id}')"
+                                    class="py-2.5 px-3 rounded-xl border text-xs font-bold transition-all flex items-center gap-1 ${isCompared ? 'bg-royal-50 border-royal-600 text-royal-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}">
+                                    <i data-lucide="${isCompared ? 'check' : 'plus'}" class="w-4 h-4"></i>
+                                    <span>${isCompared ? 'В списке' : 'Сравнить'}</span>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="openParentSummaryModal('${uni.id}')"
+                                    class="py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1">
+                                    <i data-lucide="users" class="w-3.5 h-3.5 text-royal-600"></i>
+                                    <span>Родителям</span>
+                                </button>
+                                <a href="${uni.officialUrl}" target="_blank" rel="noopener noreferrer"
+                                    class="py-2 px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1">
+                                    <span>Сайт вуза</span>
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        // Избранное
+        function toggleFavorite(id) {
+            const uni = UNIVERSITIES.find(u => u.id === id);
+            if (!uni) return;
+            if (appState.favorites.includes(id)) {
+                appState.favorites = appState.favorites.filter(x => x !== id);
+                showToast(`Убрано из избранного: ${uni.shortName}`);
+            } else {
+                appState.favorites.push(id);
+                showToast(`Добавлено в избранное: ${uni.shortName}`, 'success');
+            }
+            localStorage.setItem('eduatlas_favs_v2', JSON.stringify(appState.favorites));
+            updateBadges();
+            applyFilters();
+        }
+
+        // Сравнение (до 4 вузов)
+        function toggleCompare(id) {
+            const uni = UNIVERSITIES.find(u => u.id === id);
+            if (!uni) return;
+            if (appState.compareIds.includes(id)) {
+                appState.compareIds = appState.compareIds.filter(x => x !== id);
+                showToast(`Удалено из сравнения: ${uni.shortName}`);
+            } else {
+                if (appState.compareIds.length >= 4) {
+                    showToast('Можно сравнить не более 4 университетов одновременно', 'warning');
+                    return;
+                }
+                appState.compareIds.push(id);
+                showToast(`Добавлено к сравнению: ${uni.shortName}`, 'success');
+            }
+            updateBadges();
+            applyFilters();
+            renderComparisonSection();
+        }
+
+        function clearCompare() {
+            appState.compareIds = [];
+            updateBadges();
+            applyFilters();
+            renderComparisonSection();
+            showToast('Список сравнения очищен');
+        }
+
+        function updateBadges() {
+            document.getElementById('favorites-badge').textContent = appState.favorites.length;
+            document.getElementById('nav-compare-badge').textContent = appState.compareIds.length;
+            document.getElementById('compare-count-inline').textContent = appState.compareIds.length;
+            document.getElementById('floating-compare-count').textContent = appState.compareIds.length;
+
+            const clearBtn = document.getElementById('clear-compare-btn');
+            clearBtn.classList.toggle('hidden', appState.compareIds.length === 0);
+
+            const floatingBar = document.getElementById('compare-floating-bar');
+            const chips = document.getElementById('floating-compare-chips');
+            if (appState.compareIds.length > 0) {
+                floatingBar.classList.remove('translate-y-32', 'opacity-0', 'pointer-events-none');
+                chips.innerHTML = appState.compareIds.map(id => {
+                    const u = UNIVERSITIES.find(item => item.id === id);
+                    return `
+                        <span class="inline-flex items-center gap-1.5 bg-royal-800 border border-royal-700 px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0">
+                            ${u.flag} ${u.shortName}
+                            <button type="button" onclick="toggleCompare('${u.id}')" class="text-royal-300 hover:text-white">
+                                <i data-lucide="x" class="w-3 h-3"></i>
+                            </button>
+                        </span>
+                    `;
+                }).join('');
+                lucide.createIcons({ root: chips });
+            } else {
+                floatingBar.classList.add('translate-y-32', 'opacity-0', 'pointer-events-none');
+            }
+        }
+
+        // Модальное окно «Подробнее о вузе»
+        function openDetailModal(id) {
+            const uni = UNIVERSITIES.find(u => u.id === id);
+            if (!uni) return;
+
+            const modal = document.getElementById('detail-modal');
+            modal.dataset.currentUniId = id;
+            const content = document.getElementById('detail-modal-content');
+            const isFav = appState.favorites.includes(uni.id);
+            const isCompared = appState.compareIds.includes(uni.id);
+            const totalYear = uni.tuitionUSD + uni.livingUSD;
+
+            content.innerHTML = `
+                <div class="relative h-52 sm:h-60 bg-gradient-to-br ${uni.gradient}">
+                    <img src="${uni.image}" alt="${uni.name}" onerror="this.style.display='none'" class="w-full h-full object-cover opacity-75">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/45 to-transparent"></div>
+                    <button type="button" onclick="closeModal('detail-modal')" class="absolute top-4 right-4 w-10 h-10 rounded-xl bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-md">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                    <div class="absolute bottom-5 left-5 right-5 text-white">
+                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-white text-royal-900 text-xs font-extrabold tabular-nums">${uni.qsLabel}</span>
+                            ${getTierBadge(uni)}
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-xs font-bold flex items-center gap-1">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ${uni.verifiedLabel}
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-white/20 backdrop-blur-sm text-white text-xs font-medium">
+                                ${uni.flag} ${uni.country}, ${uni.city}
+                            </span>
+                        </div>
+                        <h2 class="font-display font-extrabold text-xl sm:text-3xl leading-tight">${uni.name}</h2>
+                    </div>
+                </div>
+
+                <div class="p-5 sm:p-8 space-y-7">
+                    <div class="flex flex-col lg:flex-row gap-5 justify-between items-start">
+                        <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">${uni.description}</p>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button type="button" onclick="openParentSummaryModal('${uni.id}')" class="px-3.5 py-2.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                                <i data-lucide="users" class="w-4 h-4 text-royal-600"></i>
+                                <span>Сводка для родителей</span>
+                            </button>
+                            <button type="button" onclick="toggleFavorite('${uni.id}'); openDetailModal('${uni.id}')" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-slate-500'}"></i>
+                                <span>${isFav ? 'В избранном' : 'Сохранить'}</span>
+                            </button>
+                            <button type="button" onclick="toggleCompare('${uni.id}'); openDetailModal('${uni.id}')" class="px-3.5 py-2.5 rounded-xl border ${isCompared ? 'border-royal-600 bg-royal-50 text-royal-800' : 'border-slate-200 hover:bg-slate-50 text-slate-700'} text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                                <i data-lucide="columns" class="w-4 h-4 text-royal-600"></i>
+                                <span>${isCompared ? 'В сравнении' : 'Сравнить'}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Честная смета за год + Стартовый капитал на переезд -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <div class="lg:col-span-7 bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-display font-bold text-base text-slate-900">Честная смета на 1 год (${appState.currency})</h3>
+                                <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">Без скрытых сборов</span>
+                            </div>
+                            <div class="space-y-2 text-sm tabular-nums">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Стоимость обучения:</span>
+                                    <span class="font-bold ${uni.tuitionUSD === 0 ? 'text-emerald-600' : 'text-slate-900'}">${formatMoney(uni.tuitionUSD, { zeroFree: true })}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Общежитие / проживание:</span>
+                                    <span class="font-medium text-slate-800">${formatMoney(uni.dormUSD)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Питание и транспорт:</span>
+                                    <span class="font-medium text-slate-800">${formatMoney(uni.foodTransportUSD)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Медстраховка и взносы:</span>
+                                    <span class="font-medium text-slate-800">${formatMoney(uni.insuranceFeesUSD)}</span>
+                                </div>
+                                <div class="pt-2.5 border-t border-slate-200 flex justify-between items-center">
+                                    <span class="font-bold text-slate-900">Итого в год:</span>
+                                    <span class="font-display font-extrabold text-lg text-royal-900">${formatMoney(totalYear)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 flex flex-col justify-between gap-4">
+                            <div class="bg-amber-50/80 rounded-2xl p-5 border border-amber-200/80">
+                                <div class="flex items-center gap-2 text-amber-900 font-display font-bold text-sm uppercase tracking-wider mb-1.5">
+                                    <i data-lucide="wallet" class="w-4 h-4 text-amber-600"></i>
+                                    <span>Стартовый капитал на переезд</span>
+                                </div>
+                                <div class="font-display font-extrabold text-2xl text-amber-950 tabular-nums mb-1.5">
+                                    ~${formatMoney(uni.startupUSD)}
+                                </div>
+                                <p class="text-xs text-amber-900/85 leading-relaxed">
+                                    Сумма, которую полезно иметь на руках при старте: депозит за жильё, билеты, первичные взносы и первый месяц жизни.
+                                </p>
+                            </div>
+
+                            <div class="bg-emerald-50/80 rounded-2xl p-4 border border-emerald-200/80">
+                                <div class="text-xs font-bold text-emerald-900 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                                    <i data-lucide="award" class="w-4 h-4 text-emerald-600"></i>
+                                    <span><span class="glossary-term" data-term="Гранты">Гранты</span> и <span class="glossary-term" data-term="Стипендии">стипендии</span></span>
+                                </div>
+                                <p class="text-xs text-emerald-950 leading-relaxed">${uni.grantDetails}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Требования и термины -->
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm">
+                        <div>
+                            <span class="text-slate-500">Ориентир <span class="glossary-term" data-term="GPA">GPA</span>:</span>
+                            <strong class="text-slate-900 ml-1 tabular-nums">от ${uni.minGpa} / 5.0</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500">Ориентир <span class="glossary-term" data-term="IELTS">IELTS</span>:</span>
+                            <strong class="text-slate-900 ml-1 tabular-nums">от ${uni.minIelts}</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500"><span class="glossary-term" data-term="Дедлайны">Дедлайн</span>:</span>
+                            <strong class="text-amber-800 ml-1 tabular-nums">${uni.deadlineDisplay}</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500">Подработка:</span>
+                            <strong class="text-slate-900 ml-1">${uni.canWork ? 'Разрешена' : 'Ограничена'}</strong>
+                        </div>
+                    </div>
+
+                    <!-- Таймлайн поступления -->
+                    <div>
+                        <h3 class="font-display font-bold text-base text-slate-900 mb-3">Таймлайн поступления</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            ${uni.timeline.map((step, i) => `
+                                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                                    <div class="flex items-center gap-2 mb-1.5">
+                                        <span class="w-6 h-6 rounded-full bg-royal-900 text-white text-xs font-bold flex items-center justify-center tabular-nums">${i + 1}</span>
+                                        <span class="text-xs font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">${step.date}</span>
+                                    </div>
+                                    <div class="font-bold text-sm text-slate-900 mb-1">${step.title}</div>
+                                    <p class="text-xs text-slate-600 leading-relaxed">${step.desc}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Отзывы студентов -->
+                    <div>
+                        <h3 class="font-display font-bold text-base text-slate-900 mb-3">Отзывы студентов</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${uni.reviews.map(rev => `
+                                <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-sm text-slate-900">${rev.author}</span>
+                                        <span class="text-xs font-bold text-royal-800 bg-royal-50 px-2.5 py-0.5 rounded-md tabular-nums">
+                                            Реально в месяц: ~${formatMoney(rev.monthlySpendUSD)}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-emerald-900"><strong class="text-emerald-700">Плюсы:</strong> ${rev.pros}</p>
+                                    <p class="text-xs text-slate-600"><strong class="text-amber-700">Минусы:</strong> ${rev.cons}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Футер окна -->
+                    <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <span class="text-xs text-slate-500">Дедлайн: <strong class="text-slate-800">${uni.deadlineDisplay}</strong> • Язык: <strong class="text-slate-800">${uni.language}</strong></span>
+                        <a href="${uni.officialUrl}" target="_blank" rel="noopener noreferrer"
+                            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-royal-900 hover:bg-royal-800 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                            <span>Официальная страница программы</span>
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+            `;
+
+            openModal('detail-modal');
+            lucide.createIcons({ root: content });
+        }
+
+        // Квиз «Подобрать вуз за 60 сек» (4 шага)
+        function openQuizModal() {
+            appState.quizDraft = {
+                step: 1,
+                degree: document.getElementById('degree-select').value === 'all' ? 'Бакалавриат' : document.getElementById('degree-select').value,
+                budgetUSD: appState.quizResult.active ? appState.quizResult.budgetUSD : 15000,
+                gpa: appState.quizResult.active ? appState.quizResult.gpa : 4.6,
+                ielts: appState.quizResult.active ? appState.quizResult.ielts : 6.5,
+                priority: appState.quizResult.active ? appState.quizResult.priority : 'balance'
+            };
+            renderQuizStep();
+            openModal('quiz-modal');
+        }
+
+        function renderQuizStep() {
+            const d = appState.quizDraft;
+            const content = document.getElementById('quiz-modal-content');
+            const progressPct = (d.step / 4) * 100;
+
+            let stepBody = '';
+            if (d.step === 1) {
+                stepBody = `
+                    <h4 class="font-display font-bold text-lg text-slate-900 mb-1">Шаг 1 из 4. Какой уровень образования нужен?</h4>
+                    <p class="text-xs text-slate-500 mb-4">Учтём доступность программ и требований приёма.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${['Бакалавриат', 'Магистратура'].map(deg => `
+                            <button type="button" onclick="appState.quizDraft.degree='${deg}'; renderQuizStep();"
+                                class="p-4 rounded-2xl border text-left transition-all ${d.degree === deg ? 'border-royal-600 bg-royal-50 ring-2 ring-royal-600/20' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+                                <div class="font-display font-bold text-base text-slate-900">${deg}</div>
+                                <div class="text-xs text-slate-500 mt-1">${deg === 'Бакалавриат' ? 'После школы или колледжа' : 'После степени бакалавра'}</div>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (d.step === 2) {
+                stepBody = `
+                    <h4 class="font-display font-bold text-lg text-slate-900 mb-1">Шаг 2 из 4. Какой реальный бюджет на год?</h4>
+                    <p class="text-xs text-slate-500 mb-4">Сравним с честной сметой (обучение + жизнь). Сейчас выбрано: <strong class="text-royal-800">${formatMoney(d.budgetUSD)}</strong>.</p>
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+                        <div class="flex justify-between text-sm font-bold mb-2 tabular-nums">
+                            <span class="text-slate-700">Потолок в год:</span>
+                            <span class="text-royal-700">${d.budgetUSD === 0 ? '$0 (Только грант)' : '$' + d.budgetUSD.toLocaleString('en-US') + ' (~' + formatMoney(d.budgetUSD) + ')'}</span>
+                        </div>
+                        <input type="range" min="0" max="85000" step="2500" value="${d.budgetUSD}"
+                            oninput="appState.quizDraft.budgetUSD = Number(this.value); renderQuizStep();"
+                            class="w-full h-2 bg-slate-200 rounded-lg accent-royal-600 cursor-pointer">
+                        <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 tabular-nums">
+                            <span>$0 (Грант)</span>
+                            <span>$10,000</span>
+                            <span>$30,000</span>
+                            <span>$85,000+</span>
+                        </div>
+                    </div>
+                `;
+            } else if (d.step === 3) {
+                stepBody = `
+                    <h4 class="font-display font-bold text-lg text-slate-900 mb-1">Шаг 3 из 4. Ваши баллы GPA и уровень языка</h4>
+                    <p class="text-xs text-slate-500 mb-4">Поможет разделить вузы на «Высокий шанс», «Оптимальный выбор» и «Амбициозная цель».</p>
+                    <div class="space-y-4">
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+                            <div class="flex justify-between text-sm font-bold mb-2 tabular-nums">
+                                <span class="text-slate-700">Средний балл GPA (из 5.0):</span>
+                                <span class="text-royal-700">${Number(d.gpa).toFixed(1)}</span>
+                            </div>
+                            <input type="range" min="3.5" max="5.0" step="0.1" value="${d.gpa}"
+                                oninput="appState.quizDraft.gpa = Number(this.value); renderQuizStep();"
+                                class="w-full h-2 bg-slate-200 rounded-lg accent-royal-600 cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Уровень английского (IELTS или эквивалент)</label>
+                            <select onchange="appState.quizDraft.ielts = Number(this.value);" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 bg-white">
+                                <option value="5.5" ${d.ielts === 5.5 ? 'selected' : ''}>Базовый / до 5.5</option>
+                                <option value="6.0" ${d.ielts === 6.0 ? 'selected' : ''}>IELTS 6.0</option>
+                                <option value="6.5" ${d.ielts === 6.5 ? 'selected' : ''}>IELTS 6.5</option>
+                                <option value="7.0" ${d.ielts === 7.0 ? 'selected' : ''}>IELTS 7.0</option>
+                                <option value="7.5" ${d.ielts === 7.5 ? 'selected' : ''}>IELTS 7.5+</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const priorities = [
+                    { id: 'balance', title: 'Баланс рейтинга, бюджета и шансов', desc: 'Надёжный план с понятными расходами' },
+                    { id: 'grants', title: 'Максимальные гранты и низкие расходы', desc: 'Фокус на гранты и доступную жизнь' },
+                    { id: 'ranking', title: 'Топ-рейтинг и сильная наука', desc: 'Мировые лидеры и исследовательские центры' }
+                ];
+                stepBody = `
+                    <h4 class="font-display font-bold text-lg text-slate-900 mb-1">Шаг 4 из 4. Что важнее всего сейчас?</h4>
+                    <p class="text-xs text-slate-500 mb-4">На основе ответа распределим вузы по трём корзинам стратегии.</p>
+                    <div class="space-y-2.5">
+                        ${priorities.map(p => `
+                            <button type="button" onclick="appState.quizDraft.priority='${p.id}'; renderQuizStep();"
+                                class="w-full p-3.5 rounded-2xl border text-left transition-all ${d.priority === p.id ? 'border-royal-600 bg-royal-50 ring-2 ring-royal-600/20' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+                                <div class="font-bold text-sm text-slate-900">${p.title}</div>
+                                <div class="text-xs text-slate-500 mt-0.5">${p.desc}</div>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            content.innerHTML = `
+                <div class="px-6 py-4 bg-gradient-to-r from-royal-900 to-royal-700 text-white flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-emerald-300"></i>
+                        <h3 class="font-display font-bold text-lg">Подобрать вуз за 60 сек</h3>
+                    </div>
+                    <button type="button" onclick="closeModal('quiz-modal')" class="p-1.5 rounded-xl text-white/75 hover:text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100">
+                    <div style="width: ${progressPct}%" class="h-full bg-emerald-500 transition-all duration-300"></div>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    ${stepBody}
+
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                        ${d.step > 1
+                            ? `<button type="button" onclick="appState.quizDraft.step--; renderQuizStep();" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50">Назад</button>`
+                            : `<span></span>`
+                        }
+                        ${d.step < 4
+                            ? `<button type="button" onclick="appState.quizDraft.step++; renderQuizStep();" class="px-5 py-2.5 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5"><span>Далее</span><i data-lucide="arrow-right" class="w-4 h-4"></i></button>`
+                            : `<button type="button" onclick="finishQuiz()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4"></i><span>Показать подбор по корзинам</span></button>`
+                        }
+                    </div>
+                </div>
+            `;
+            lucide.createIcons({ root: content });
+        }
+
+        function finishQuiz() {
+            const d = appState.quizDraft;
+            const categories = {};
+            let highCount = 0;
+            let optCount = 0;
+            let ambCount = 0;
+
+            UNIVERSITIES.forEach(uni => {
+                const totalCost = uni.tuitionUSD + uni.livingUSD;
+                const budgetFits = totalCost <= d.budgetUSD || (uni.fullGrant && d.budgetUSD >= uni.livingUSD * 0.65) || (uni.fullGrant && d.budgetUSD === 0 && d.gpa >= 4.7);
+                const academicFits = d.gpa >= uni.minGpa && d.ielts >= uni.minIelts;
+                const closeAcademic = d.gpa >= uni.minGpa - 0.3 && d.ielts >= uni.minIelts - 0.5;
+
+                let cat = 'ambitious';
+                if (budgetFits && academicFits && uni.acceptanceRate >= 22) {
+                    cat = 'high';
+                    highCount++;
+                } else if ((budgetFits && closeAcademic) || (d.priority === 'grants' && uni.fullGrant && d.gpa >= 4.4)) {
+                    cat = 'optimal';
+                    optCount++;
+                } else {
+                    cat = 'ambitious';
+                    ambCount++;
+                }
+                categories[uni.id] = cat;
+            });
+
+            appState.quizResult = {
+                active: true,
+                degree: d.degree,
+                budgetUSD: d.budgetUSD,
+                gpa: d.gpa,
+                ielts: d.ielts,
+                priority: d.priority,
+                categories
+            };
+
+            const summaryEl = document.getElementById('active-quiz-summary');
+            summaryEl.classList.remove('hidden');
+            summaryEl.textContent = `Квиз: Высокий шанс (${highCount}) • Оптимальный выбор (${optCount}) • Амбициозная цель (${ambCount})`;
+
+            closeModal('quiz-modal');
+            applyFilters();
+            document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+            showToast('Вузы распределены по трём категориям стратегии!', 'success');
+        }
+
+        // Сводка «Для родителей»
+        function openParentSummaryModal(id) {
+            const uni = UNIVERSITIES.find(u => u.id === id);
+            if (!uni) return;
+
+            const totalYear = uni.tuitionUSD + uni.livingUSD;
+            const summaryText = [
+                `Сводка для родителей — ${uni.name} (${uni.flag} ${uni.country}, ${uni.city})`,
+                `Рейтинг: ${uni.qsLabel} | Проверка: ${uni.verifiedLabel}`,
+                `Обучение в год: ${formatMoney(uni.tuitionUSD, { zeroFree: true })}`,
+                `Проживание и быт в год: ~${formatMoney(uni.livingUSD)} (Честная смета в год: ~${formatMoney(totalYear)})`,
+                `Стартовый капитал на переезд: ~${formatMoney(uni.startupUSD)}`,
+                `Гранты и стипендии: ${uni.grantDetails}`,
+                `Безопасность и быт: ${uni.citySafety}`,
+                `Работа и перспективы после вуза: ${uni.workPermit}; ${uni.postGradWork}`
+            ].join('\n');
+
+            const content = document.getElementById('secondary-modal-content');
+            content.innerHTML = `
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="users" class="w-5 h-5 text-royal-600"></i>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Сводка для родителей</h3>
+                    </div>
+                    <button type="button" onclick="closeModal('secondary-modal')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-4 text-sm">
+                    <div class="p-4 rounded-2xl bg-royal-50/70 border border-royal-100">
+                        <div class="font-display font-bold text-base text-royal-950">${uni.flag} ${uni.name}</div>
+                        <div class="text-xs text-slate-600 mt-0.5">${uni.city} • ${uni.qsLabel} • ${uni.verifiedLabel}</div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="text-xs text-slate-500">Честная смета / год</div>
+                            <div class="font-display font-extrabold text-base text-royal-900 mt-0.5">~${formatMoney(totalYear)}</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80">
+                            <div class="text-xs text-amber-800">Стартовый капитал</div>
+                            <div class="font-display font-extrabold text-base text-amber-950 mt-0.5">~${formatMoney(uni.startupUSD)}</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80">
+                            <div class="text-xs text-emerald-800">Грантовая поддержка</div>
+                            <div class="font-bold text-xs text-emerald-950 mt-1">${uni.grantBadge}</div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                        <p><strong class="text-slate-900">Безопасность и условия жизни:</strong> ${uni.citySafety}</p>
+                        <p><strong class="text-slate-900">Подработка во время учёбы:</strong> ${uni.workPermit}</p>
+                        <p><strong class="text-slate-900">Карьера после выпуска:</strong> ${uni.postGradWork}</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+                        <button type="button" onclick="copyParentSummary()" class="px-4 py-2.5 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>Скопировать сводку</span>
+                        </button>
+                    </div>
+                    <textarea id="parent-summary-raw" class="sr-only" aria-hidden="true">${summaryText}</textarea>
+                </div>
+            `;
+            openModal('secondary-modal');
+            lucide.createIcons({ root: content });
+        }
+
+        function copyParentSummary() {
+            const ta = document.getElementById('parent-summary-raw');
+            if (!ta) return;
+            ta.classList.remove('sr-only');
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Сводка для родителей скопирована в буфер обмена', 'success');
+            } catch (e) {
+                showToast('Не удалось скопировать автоматически', 'warning');
+            }
+            ta.classList.add('sr-only');
+        }
+
+        // Модальное окно Избранного
+        function openFavoritesModal() {
+            const favs = UNIVERSITIES.filter(u => appState.favorites.includes(u.id));
+            const content = document.getElementById('secondary-modal-content');
+            content.innerHTML = `
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="heart" class="w-5 h-5 text-rose-500 fill-rose-500"></i>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Избранное (${favs.length})</h3>
+                    </div>
+                    <button type="button" onclick="closeModal('secondary-modal')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="p-6">
+                    ${favs.length === 0
+                        ? `<p class="text-sm text-slate-500 text-center py-6">Пока нет сохранённых вузов. Нажмите на сердечко на любой карточке каталога.</p>`
+                        : `<div class="space-y-3">
+                            ${favs.map(u => `
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white">
+                                    <div>
+                                        <div class="text-xs font-bold text-royal-700">${u.flag} ${u.country}, ${u.city} • ${u.qsLabel}</div>
+                                        <div class="font-bold text-sm text-slate-900">${u.name}</div>
+                                        <div class="text-xs text-slate-500 mt-0.5 tabular-nums">Смета/год: ~${formatMoney(u.tuitionUSD + u.livingUSD)} • Старт: ~${formatMoney(u.startupUSD)}</div>
+                                    </div>
+                                    <div class="flex items-center gap-2 self-end sm:self-center">
+                                        <button type="button" onclick="closeModal('secondary-modal'); openDetailModal('${u.id}');" class="px-3 py-1.5 rounded-lg bg-royal-50 text-royal-800 text-xs font-bold hover:bg-royal-100">Открыть</button>
+                                        <button type="button" onclick="toggleFavorite('${u.id}'); openFavoritesModal();" class="p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>`
+                    }
+                </div>
+            `;
+            openModal('secondary-modal');
+            lucide.createIcons({ root: content });
+        }
+
+        // Таблица сравнения до 4 вузов
+        function renderComparisonSection() {
+            const container = document.getElementById('comparison-content');
+            const selected = appState.compareIds.map(id => UNIVERSITIES.find(u => u.id === id)).filter(Boolean);
+
+            if (selected.length === 0) {
+                container.innerHTML = `
+                    <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center">
+                        <p class="text-sm font-medium text-slate-600">Выберите до 4 университетов кнопкой «Сравнить» в каталоге, чтобы сопоставить их по бюджету, грантам, требованиям и условиям жизни.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const criteria = [
+                { label: 'Страна и город', fn: u => `${u.flag} ${u.country}, ${u.city}` },
+                { label: 'Рейтинг / статус', fn: u => `<span class="font-extrabold text-royal-900">${u.qsLabel}</span>` },
+                { label: 'Язык обучения', fn: u => u.language },
+                { label: 'Обучение / год', fn: u => `<span class="${u.tuitionUSD === 0 ? 'text-emerald-600 font-bold' : 'font-semibold'}">${formatMoney(u.tuitionUSD, { zeroFree: true })}</span>` },
+                { label: 'Жизнь и быт / год', fn: u => `~${formatMoney(u.livingUSD)}` },
+                { label: 'Честная смета / год', fn: u => `<span class="font-display font-extrabold text-royal-900">~${formatMoney(u.tuitionUSD + u.livingUSD)}</span>` },
+                { label: 'Стартовый капитал', fn: u => `<span class="font-bold text-amber-800">~${formatMoney(u.startupUSD)}</span>` },
+                { label: 'Гранты / стипендии', fn: u => `<span class="text-xs font-semibold text-emerald-800">${u.grantBadge}</span>` },
+                { label: 'Ориентир GPA / IELTS', fn: u => `GPA ${u.minGpa} • IELTS ${u.minIelts}` },
+                { label: 'Дедлайн', fn: u => `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-bold">${u.deadlineDisplay}</span>` },
+                { label: 'Работа во время учёбы', fn: u => `<span class="text-xs text-slate-600">${u.workPermit}</span>` }
+            ];
+
+            container.innerHTML = `
+                <table class="w-full text-left border-collapse tabular-nums">
+                    <thead>
+                        <tr>
+                            <th class="p-3.5 bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-400 w-48 rounded-tl-xl">Критерий</th>
+                            ${selected.map(u => `
+                                <th class="p-3.5 bg-slate-50 border-b border-slate-200 min-w-[205px] align-top">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <div class="text-[11px] font-bold text-royal-600">${u.qsLabel} • ${u.flag} ${u.country}</div>
+                                            <div class="font-display font-bold text-sm text-slate-900 mt-0.5">${u.shortName}</div>
+                                        </div>
+                                        <button type="button" onclick="toggleCompare('${u.id}')" title="Убрать" class="text-slate-400 hover:text-rose-600 p-1">
+                                            <i data-lucide="x" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </th>
+                            `).join('')}
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm">
+                        ${criteria.map(row => `
+                            <tr class="hover:bg-slate-50/60">
+                                <td class="p-3.5 font-semibold text-slate-600 text-xs sm:text-sm">${row.label}</td>
+                                ${selected.map(u => `<td class="p-3.5 text-slate-800">${row.fn(u)}</td>`).join('')}
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            lucide.createIcons({ root: container });
+        }
+
+        // Секция «Гид по странам»
+        function renderCountryGuide() {
+            const grid = document.getElementById('country-guide-grid');
+            grid.innerHTML = COUNTRY_GUIDES.map(g => {
+                const livingText = g.livingRangeUSD[0] === g.livingRangeUSD[1]
+                    ? `~${formatMoney(g.livingRangeUSD[0])} / год`
+                    : `~${formatMoney(g.livingRangeUSD[0])} – ${formatMoney(g.livingRangeUSD[1])} / год`;
+
+                return `
+                    <article class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-soft flex flex-col justify-between gap-4">
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="font-display font-extrabold text-lg text-slate-900">${g.flag} ${g.country}</h3>
+                                <span class="text-xs font-bold text-royal-800 bg-royal-50 px-2.5 py-1 rounded-lg tabular-nums">${livingText}</span>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-500">${g.subtitle}</p>
+                            <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/60 text-xs text-emerald-950 leading-relaxed">
+                                <strong class="text-emerald-800">Гранты:</strong> ${g.grantHighlight}
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed"><strong class="text-slate-800">Подработка:</strong> ${g.workRule}</p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <span class="text-[11px] text-slate-500 leading-snug">${g.safetyAndCareer}</span>
+                            <button type="button" onclick="filterByCountry('${g.country}')" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-royal-50 text-slate-800 hover:text-royal-800 text-xs font-bold transition-colors">
+                                Вузы (${g.country})
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function filterByCountry(countryName) {
+            document.getElementById('country-select').value = countryName;
+            applyFilters();
+            document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Интерактивный словарь терминов при наведении / клике
+        function initGlossaryTooltips() {
+            const tooltip = document.getElementById('glossary-tooltip');
+
+            function showTip(el) {
+                const term = el.dataset.term;
+                const desc = GLOSSARY[term];
+                if (!desc) return;
+                tooltip.innerHTML = `<div class="font-bold text-emerald-300 mb-0.5">${term}</div><div>${desc}</div>`;
+                const rect = el.getBoundingClientRect();
+                const top = Math.max(12, rect.top - tooltip.offsetHeight - 10);
+                const left = Math.min(window.innerWidth - 334, Math.max(12, rect.left - 40));
+                tooltip.style.top = `${top}px`;
+                tooltip.style.left = `${left}px`;
+                tooltip.classList.add('active');
+                requestAnimationFrame(() => {
+                    const updatedTop = Math.max(12, rect.top - tooltip.offsetHeight - 10);
+                    tooltip.style.top = `${updatedTop}px`;
+                });
+            }
+
+            function hideTip() {
+                tooltip.classList.remove('active');
+            }
+
+            document.addEventListener('mouseover', (e) => {
+                const target = e.target.closest('.glossary-term');
+                if (target) showTip(target);
+            });
+
+            document.addEventListener('mouseout', (e) => {
+                if (e.target.closest('.glossary-term')) hideTip();
+            });
+
+            document.addEventListener('click', (e) => {
+                const target = e.target.closest('.glossary-term');
+                if (target) {
+                    e.preventDefault();
+                    showTip(target);
+                } else if (!e.target.closest('#glossary-tooltip')) {
+                    hideTip();
+                }
+            });
+        }
+
+        // Модальные окна
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            if (id === 'detail-modal') delete el.dataset.currentUniId;
+            const anyOpen = ['detail-modal', 'quiz-modal', 'secondary-modal'].some(mid => !document.getElementById(mid).classList.contains('hidden'));
+            if (!anyOpen) document.body.style.overflow = '';
+        }
+
+        ['detail-modal', 'quiz-modal', 'secondary-modal'].forEach(mid => {
+            document.getElementById(mid).addEventListener('click', (e) => {
+                if (e.target.id === mid) closeModal(mid);
+            });
+        });
+    </script>
+</body>
+</html>
